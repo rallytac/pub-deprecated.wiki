@@ -1,4 +1,6 @@
 # Here's some useful links
+[Engage Rallypoints](https://github.com/rallytac/bin/wiki/Engage-Rallypoints)
+
 [Engage Encoder Information](https://github.com/shaunbotha/rallytac/wiki/Engage-Encoder-Information)
 
 [Engage Type And Status Codes](https://github.com/shaunbotha/rallytac/wiki/Engage-Type-And-Status-Codes)

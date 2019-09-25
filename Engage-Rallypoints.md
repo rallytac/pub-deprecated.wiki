@@ -1,0 +1,438 @@
+Engage uses multicast capabilities inherent your network to provide a transport mechanism between Engines (and therefore the users of those Engines.). However, what if your network doesn't support multicast or, often the case, you need to communicate over someone else's network - such as the Internet?
+
+That's where Engage Rallypoints come in.
+
+Engage's Rallypoints are small, super-fast, packet routers designed to securely forward packets between Engage Engines that are unable to communicate with each other over multicast.  So, in our case of where Engage users need to speak with each other over something like the Internet, Rallypoints provide the means to do so.
+
+****
+# IMPORTANT!
+In this document we're going to be talking about X.509 certificates quote a bit. So we want to take a moment to stress something.
+
+It is vitally important that you safeguard access to your certificate files and, in particular, private keys.  While certificates are ultimately public, private keys are just that - *PRIVATE*.  Make sure that **only** your Rallypoint and other authorized users and entities have access to these files.
+****
+
+# Prerequisites
+## Operating System
+Rallypoints run on Linux and MacOSX at this time - with Linux being the preferred platform.  For Linux, you'll need either a branch of Red Hat or Debian.  For Red Hat, we recommend CentOS 7 or higher while for Debian, we recommend Ubuntu 18 or higher or Debian 9 or higher.
+
+## IP Ports
+### TCP
+The default inbound TCP port is 7443 and uses TLS v1.2.  Make sure this port is open for inbound conections from Engage clients and other Rallypoints through your firewalls and other network infrastructure.  (We mention that this is TLS so that if your infrastructure environment conducts deep packet inspection, TLS-passthrough, or other such operation for purposes of DoS attack detection and the like; you can configure it accordingly.)
+
+Also, for environments where load balancers or other network infrastructure systems check on the availability or health of the process by opening TCP connections, the Rallypoint may be configured to listen for inbound connections on that port.  If you are operating in such an environment, make sure that the port you configure for this purpose is opened.  This "health check port" does not typically have traffic going back and forth - most health checkers simply open the connection and either close it right away or keep it open for a period of time.  Make sure that if you enable this, DoS detection logic in firewalls and/or your operating system may need to be tuned to handle fast connect/disconnect operations from the health checker.
+
+### UDP
+While a Rallypoint fundamentally serves to route packets between entities using TCP, it also supports UDP over multicast.  This functionality is provided with the intent of Rallypoints forwarding traffic from unicast TCP to multicast UDP.  This capability can be used to create a multicast backbone link between Rallypoints and/or route traffic from non-Rallypoint entities (including multicasting Engage Engines) operating on multicast to Engage-based entities using unicast.  If you are going to be forwarding multicast traffic over unicast (and vice versa), make sure your Rallypoint machine has its firewall setup for multicast RX and TX and that the necessary UDP ports are opened for inbound and outbound traffic.
+
+# Installation
+### Prepackaged
+A Rallypoint is most easily installed by using the package manager for your operating system using the appropriate installation package provided by Rally Tactical Systems.  These packages will install the necessary binaries, factory default certificates, and a baseline configuration.  They will also setup the Rallypoint to operate as a daemon (background service) that starts at operating system boot time.  This is done using *systemd* on Linux platforms and *launchd* on OSX.
+
+For Red Hat distributions:
+```
+sudo yum install <rallypoint_package_file>.rpm
+```
+
+For Debian-based distributions:
+```
+sudo apt install <rallypoint_package_file>.deb
+```
+
+For OSX, open the <rallypoint_package_file>.dmg file and double-click the install link icon.
+
+### Manual Installation
+If you need to conduct a more sophisticated installation procedure, need to run the Rallypoint process manually (not as a background daemon for example), or generally just have more complex needs for your Rallypoint setup, you will need to install the relevant items manually. This is a pretty straightforward process so it shouldn't be too difficult.
+
+Let's get going by assuming we're not yet configuring (or perhaps never configuring) to run as a background service.
+
+* Place the *rallypointd* executable anywhere you'd like.  This can be in a custom directory or in a standard executable location such as */usr/sbin*.  As long as the code can be executed from that location, you're good to go.
+* Place the security-related certificate and key files in a location where the Rallypoint can read them.  These include the file containing the Rallypoint's certificate, and the file containing that certificate's private key.  (Be sure that this location is strictly only accessible to the Rallypoint and any other authorized applications and/or users.)  You will also need to place CA certificates used to verify client and peer Rallypoint certificates in a location accessible to the Rallypoint.
+* Finally, place your configuration file in a location where the Rallypoint can read it.  By default, the Rallypoint looks for */etc/rallypointd/rallypointd_conf.json* for its configuration.  
+
+Note: If you do place your configuration file in a different location or give it a different name, then you'll need to tell the Rallypoint to use that file.  Do this with the *-cfg* command-line parameter.  For example:
+```
+rallypointd -cfg:my_custom_configuration.json
+```
+
+#### Manual Daemon Configuration
+Now that you've got everything installed manually, you may still want to setup the Rallypoint to run as a daemon on startup and avail yourself of the services offered by the operating system.  In a Linux environment, this is easily done by setting up the required configuration for *systemd* or the more old-style *init.rc* method.  Refer to your operating system instructions on how to do this.
+
+Setting up the service for systemd-like operation on Mac OSX systems is a little more tricky.  Your best bet is to refer to Apple's documentation at :
+
+https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html
+
+# Operation
+Once the code is installed and configured (more on that below), your Rallypoint should just start up and begin accepting connections from clients and/or other Rallypoint peers.  If the code is running as a daemon under *systemd*, you can use the standard *systemd*-related methods of interacting with your daemon.  Such as:
+
+|Operation|Command Line|
+|-|-|
+|Starting the service|```sudo systemctl start rallypointd```|
+|Stopping the service|```sudo systemctl stop rallypointd```|
+|Restarting the service|```sudo systemctl restart rallypoint```|
+|Query service status|```sudo systemctl status rallypointd```|
+|Watch the log|```sudo journalctl -f -u rallypointd```|
+
+If you are running *rallypointd* from the command line, you will see the log output in the terminal window.  To stop the process, simply press ```Ctrl-C``` or use the *kill* command to stop the process.
+
+### Monitoring
+You can monitor the Rallypoint in a variety of ways.  
+
+#### Logging
+The simplest is by viewing the output log displayed in a terminal window either directly from the process or, if running as a daemon, using *journalctl* as described above.
+
+The output log is also sent to the standard operating system logging subsystem.  This would be *syslog* on Linux systems and Apple's high-performance logger on OSX systems.
+
+All of these log messages follow the *syslog* standard format including the timestamp of the message and severity level.  These outputs can then be analyzed by log-processing tools such as SolarWinds, PaperTrial, and so on for purposes of generating alerts to administrative personnel or automated systems.
+
+Note: If viewing directly in the terminal that has ANSI color-coding capabilities; the log lines are colorized to make it easier to spot
+
+#### Status Report
+In addition to the log, the Rallypoint can be configured to produce a status report on a periodic basis.  This report is in JSON format and written to a file specified in the configuration at an interval you decide (we recommend 30 seconds intervals, with 5 seconds as the minimum).  This JSON file can then be analyzed to determine the health of the Rallypoint.
+
+Here's an example:
+
+```javascript
+{
+   "ts":119790397,               // UTC UNIX timestamp (number of seconds 
+                                 // since Jan 1, 1970) of when this report 
+                                 // was produced
+
+   "connections":
+   {      
+      "active":1,                // Number of active client connections
+      "total":3                  // Total process lifetime count client 
+                                 // connections*
+   },
+
+   "healthChecks":
+   {
+      "count":0,                 // Number of TCP health checks made by a 
+                                 // load-balancer or other network 
+                                 // infrastructure entity
+      "rate":0.0,                // Health checks per second 
+      "rateEma":0.0              // Exponential moving average of health 
+                                 // checks per second 
+   },
+
+   "peers":
+   {
+      "count":0                  // Number of connected Rallypoint 
+                                 // peers (inbound and outbound)
+   },
+
+   "queue":
+   {
+      "depth":0,                 // Number of operations in the 
+                                 // backlog
+      "ops":
+      {
+         "count":3360,           // Total number of process 
+                                 // lifetime operations
+         "rate":145.0,           // Operations per second
+         "rateEma":15.002        // Exponential moving average 
+                                 // of operations per second
+      },
+      "spuriousWakeups":114,     // Number of queue wakeups that
+                                 // resulting in a no-op
+      "wakeUps":3346             // Total number of queue wakeups
+   },
+
+   "routing":
+   {
+      "blobs":
+      {
+         "rx":
+         {
+            "bytes":293895,      // Number of received blob bytes
+            "packets":3118       // Number of received blob packets
+         },
+
+         "tx":
+         {
+            "bytes":292495,      // Number of transmitted blob bytes
+            "packets":3116       // Number of transmitted blob packets
+         }
+      },
+      "streams":5                // Number of registered streams
+   },
+
+   "rx":
+   {
+      "bytes":303209,            // Number of received bytes
+      "packets":3133,            // Number of received packets
+      "rate":106643.2,           // Received bytes per second
+      "rateEma":9613.413         // Exponential moving average of
+                                 // received bytes per second
+   },
+
+   "tx":
+   {
+      "bytes":297647,            // Number of transmitted bytes
+      "packets":3131,            // Number of transmitted packets
+      "rate":106643.2,           // Transmitted bytes per second
+      "rateEma":9397.57          // Exponential moving average of
+                                 // transmitted bytes per second
+   }
+}
+```
+
+By far, the most important element in the report that indicates performance and, therefore, user experience is the **queue/depth** value.  Values greater than zero for a prolonged period of time indicate that the Rallypoint is falling behind in processing packets - resulting in degraded audio quality and high latencies.  This could be due to CPU pressure, memory overload, or simply I/O backup.  This can be addressed by scaling up the performance of the machine/VM hosting the Rallypoint or by bringing on additional Rallypoints if you are operating a meshed Rallypoint cloud.
+
+As a matter of interest, though, is the **queue/rate** element.  This indicates how the number operations per second the Rallypoint is carrying out.  (An "operation" being something like routing a packet, handling a request from a client, and so on.)  On a reasonably powerful server-class machine, the Rallypoint comfortably processes in excess of 500,000 operations per second through its queue.  So the example of 145.0 per second in the above JSON means that this particular Rallypoint is basically doing nothing :).
+
+# Configuration
+
+Now that you've seen how to install the software, operate it, and monitor it; it's a good idea to get into how you actually *configure* it.  Here goes ...
+
+As you've probably guess by now, a Rallypoint is configured using a JSON file that it looks for at */etc/rallypointd/rallypointd_conf.json* or one that is specified at the command line with the *-cfg* argument.
+
+Here's an example:
+
+```javascript
+{
+   "id":"rp0001",                         
+   "listenPort":7443,
+   "interfaceName":"en0",
+   "multicastInterfaceName":"en0",
+   "allowMulticastForwarding":false,
+   "ioPools":-1,
+   "allowPeerForwarding":false,
+   "meshConfigurationFileName": "/etc/rallypointd/myCloudMesh.json",
+​
+   "statusReport":
+   {
+      "fileName":"/var/log/rallypointStatus.json",
+      "intervalSecs":30
+   },
+   ​
+   "externalHealthCheckResponder":
+   {
+      "listenPort":0,
+      "immediateClose":true
+   },
+        
+   "certificate":
+   {
+      "certificate":"@/etc/rallypointd/rtsFactoryDefaultRpSrv.pem",
+      "key":"@/etc/rallypointd/rtsFactoryDefaultRpSrv.key"
+   },
+​
+   "clientTls":
+   {
+      "verifyPeers":true,
+      "allowSelfSignedCertificates":false,
+      "caCertificates": 
+      [
+         "@/etc/rallypointd/certificates/rtsCA.pem"
+      ]
+   },
+​
+   "peerTls":
+   {
+      "verifyPeers":true,
+      "allowSelfSignedCertificates":false,
+      "caCertificates": 
+      [
+         "@/etc/rallypointd/certificates/rtsCA.pem"
+      ]
+   }
+}
+```
+
+Let's go through these in detail...
+
+## root
+The root of the configuration has a number of elements that key to the operation of the Rallypoint.  
+
+* **id** is a uniquie string that you assign that identifies this instance of the Rallypoint.  Its very important that this string be unique because it has meaning in situation where multiple Rallypoints are meshed together.  In fact, if you leave this element blank, the Rallypoint will generate a value automatically.  But that won't work terribly well for meshing so we recommend you always set this value.
+
+* **listenPort** is the TCP port that the Rallypoint listens on for TLS connections from Engage clients and other Rallypoints.  As described earlier, this port runs TLS so make sure that firewalls and such allow inbound connections to this port for TLS - and TLS only!  The default is *7443* but you can assign any valid TCP port.
+
+* **interfaceName** is the name of the operating system network interface card (NIC) used by the *listenPort*.  If you don't assign a name, the Rallypoint will bind on all NICs for the *listenPort*.
+
+* **multicastInterfaceName** is the name of the NIC used for receiving and sending multicast UDP traffic.  This can be the same as *interfaceName* or different if you want to forward onto a backbone via another interface.
+
+* **allowMulticastForwarding** indicates whether forwarding of traffic to multicast is allowed.  The default is *false*.  If enabled, endpoints that register streams containing multicast addressing information will cause te Rallypoint to automatically forward traffic.  No other local configuration is required.  Also note that when forward unicast TLS traffic to multicast, the TLS security envelope (the "*TRANSEC*") is removed and only the contents of the TLS payload is forwarded.  You should ensure that the Engage groups your clients are using are encrypted (known as the "*COMSEC*") to prevent unauthorized access to that traffic.  THhat said, if you are setting up multicast forwarding so that group traffic is relayed to third-party entities (such as LMR gateways) that do not support encryption, your Engage groups will have to be unencrypted.
+
+* **ioPools** indicates to the Rallypoint how many threads of parallel operation sould be setup for network I/O.  If you leave this blank or set it to *-1*, the Rallypoint will setup 1 I/O pool per CPU.  (It's best to leave this element at -1 unless you have a very specific requirement to chage it).
+
+* **allowPeerForwarding** indicates whether unicast traffic received from Rallypoint peers in a mesh should be forwarded to other Rallypoints.  **This is an experimental feature at this time and should be left disabled unless you're fully aware of the implications of nasty things such as packet loops being created on your network.**
+
+* **meshConfigurationFileName** is the name of the file where the Rallypoint should load details about the mesh of which it forms a part.  If there is no mesh, then you can leave this element blank. (More on this later.)
+
+## statusReport
+This object contains details about the status report generation as described earlier.
+
+* **fileName** is the full path name of the JSON file where the status report should be written.  If you leave this element blank, no status report will be produced.
+
+* **intervalSecs** is the interval (in seconds) at which the status report should be produced.  While you can set this as low as 1 second, we recommend lower than 5 seconds. 30 seconds is generally a reasonable value.
+
+## externalHealthCheckResponder
+Contains information for external health checker interoperability.  "Health checkers" are generally network entities such as load balancers and network management systems that monitor the Rallypoint to determine their health and availability.  In the most setups, though, health checkers do simple things like open a TCP connection to the process to verify that it's operational.  And they generally close that connection right away.
+
+* **listenPort** is the TCP port that the Rallypoint should listen on for health check TCP connections.  Set it to whatever is required/desired by your health checker.
+
+* **immediateClose** indicates whether to immediatelt close the connection.  (Some health checkers require this.)
+
+## certificate
+Security is fundamental to Rallypoints, and that security is ensured largely thanks X.509 certificates.  The certificate (and associated key) in this section are vital to the operation of the Rallypoint.
+
+* **certificate** is the PEM content of the X.509 certificate to be used.  If the value if this element starts with '@', the Rallypoint will, instead, read the PEM contents from the file path following the '@' sign.
+
+* **key** is much the same as the PEM content of the X.509 certificate but, in this case, the private key associated with the certificate.  The same logic with the '@' sign applies.
+
+## clientTls
+Further to security, this section deals with TLS connections with Engage clients.
+
+* **verifyPeers** indicates whether the Rallypoint should ask for, and verify, a client's X.509 certificate - ensuring mutual authentication as well as certificate-based message-signing.  It's a pretty good idea to enable this but, if you can't be bothered to authenticate clients, you can turn tbis off.
+
+* **allowSelfSignedCertificates** indicates whether the Rallypoint will accept certificates from clients that have been self-signed - i.e. not issued by a known certificate authority.  You should generally leave this disabled unless the certificates you're using on your clients have to be self-signed.
+
+* **caCertificates** is an array of CA certificates - in PEM format - that the Rallypoint will use to verify client certificates.  As with other certificate setting, these strings can be the actual PEM text or references to files.
+
+## peerTls
+This section is pretty much exactly the same as *clientTls* except that it describes settings for verify TLS connections between the Rallypoint and other Rallypoints (peers) rather than the Rallypoint and clients.  This is discussed more in **Meshing** below.
+
+# Meshing
+OK great, you've setup a Rallypoint and you have lots of users connecting to it.  But you're running our of CPU because you have thousands of users talking away like crazy.  Or, you have have groups of people in different parts of the world that need to connect to their own Rallypoints - but they all still want to communicate with each other.  Or, you have a need to provide additional Rallypoints for failover and redundancy purposes.  Or, something else ...
+
+Well, the solution here is generally to just add more Rallypoints.
+
+But, you want all those Rallypoints to interconnect with each other.  That's where Rallypoint meshing comes in.
+
+For this example we're going to assume we want to setup a bunch of Rallypoints in a cloud environment such as Amazon Web Services (AWS).  We'd like to make those Rallypoints available to our users spread around the world.  And we don't want to have those users connect to particular Rallypoints.  Rather, we want any user to connect to any available Rallypoint and have the Rallypoints take care of forwarding traffic amongst themselves to create what looks like a big, centralized, cloud-based Rallypoint to our users.
+
+First, we're going to need something that front-ends all these Rallypoints; offering a single DNS name (or single IP address) that all our users connect to.  Let's call it "*cloudrp.example.com*".  Also, for purposes of this discussion, we'll say we're going to do all this in Amazon Web Services, taking advantage of Amazon's Elastic Load Balancer.
+
+In an ideal situation, we'd use Rallypoints' ability to forward traffic to a multicast backbone to create something like below. (Notice how clients 1, 2, and 3 connect to the load balancer which, in turn, passes those IP connections onwards to one of the three Rallypoints.)
+
+```
+                                                          |
+                              (c1)      +------+          |
+                        +-------------> |rp0001| <------> |
+                        |               +------+          |
+                        |                                 |
+                        |                                 |
+                 +-------------+                          | multicast
+  c1-----------> |             |  (c2)  +------+          | backbone
+  c2-----------> |Load Balancer|------> |rp0002| <------> |
+  c3-----------> |             |        +------+          |
+                 +-------------+                          |
+                        |                                 |
+                        |                                 |
+                        |      (c3)     +------+          |
+                        +-------------> |rp0003| <------> |
+                                        +------+          |
+                                                          |
+```
+
+But, sadly, our cloud provider does not support IP multicast (and that is, in fact, true of AWS as well as most of cloud providers).  Also, multicast networks can be difficult to setup and maintain so sometimes its just easier to go with unicast.
+
+So, we'd still like to have the logical setup we described above but we have to figure a way to use something other than a multicast bakbone.  The answer is to create a Rallypoint Mesh.
+
+A mesh is simply just a configuratio where Rallypoints connect directly to each other for purposes of traffic forwardng.  This is not too much different from the way in which IP multicast works anyway - just that the Rallypoints themselves are doing "multicasting" rather than utilizing the IP network for that purpose.
+
+As you can see below, what we've done is to have each Rallypoint in our cloud connect to every other Rallypoint.  Now, when a client connects (indirectly) to a Rallypoint, it's traffic is forwarded to other Rallypoints - just like multicast.  It's actually rather straightforward.
+
+
+```
+
+                              (c1)      +------+         (pc)
+                        +-------------> |rp0001| <---------------+
+                        |               +------+                 |
+                        |                   ^                    |
+                        |                   | (pc)               |
+                 +-------------+            |                    |
+  c1-----------> |             |  (c2)      +------->  +------+  |
+  c2-----------> |Load Balancer|-------------------->  |rp0002|  | (pc)
+  c3-----------> |             |            +------->  +------+  |
+                 +-------------+            |                    |
+                        |                   | (pc)               |
+                        |                   v                    | 
+                        |      (c3)     +------+                 |
+                        +-------------> |rp0003| <---------------+
+                                        +------+         (pc)
+
+```
+
+I bet you have some questions though ... 
+
+* You might be wondering if all traffic from all Rallypoints is forwarded to all other Rallypoints - right?  Yup, that would be kinda silly and inefficient so what Rallypoints do is "subscribe" to each other for traffic for individual streams.  So if client 1 connected to RP1 and client 3 connected to RP3 are registered/subscribed for the same stream, that stream's traffic only flows between RP1 and RP3 - bypassing RP2.
+* What about security on these links between Ralypoints?  Well, they're TLS connections just like from clients to Rallypoints and are subject to the same level of X.509 mutual authentication and TLS encryption.
+* But latency must increase - correct?  Well, yes, but only by a miniscule amount.  Remember that Rallypoints are packets routers - and just that!  They do not process traffic payloads, and therefore the only latency introduced by traffic going a Rallypoint is on the order of microseconds.
+
+## Configuration
+Configuration for meshing is pretty straightforward.  All that the Rallypoints need is some certificate information and information about all the Rallypoints in the mesh.
+
+Here's an example
+
+```javascript
+{
+   "certificate":{
+      "certificate":"@/mnt/cloudshared/rtsFactoryDefaultRpSrv.pem",
+      "key":"@/mnt/cloudshared/rtsFactoryDefaultRpSrv.key"
+   },
+
+   "peerTls":
+   {
+      "verifyPeers":true,
+      "allowSelfSignedCertificates":false,
+      "caCertificates": 
+      [
+         "@/mnt/cloudshared/certificates/rtsCA.pem"
+      ]
+   }
+
+   "peers":[
+      {
+         "id": "cloudrp0001",
+         "enabled":true,
+         "host": {
+            "address": "cloudrp0001.example.com",
+            "port": 7443
+         },
+
+         "certificate": {
+            "certificate":"@/mnt/cloudshared/someOtherCertificate.pem",
+            "key":"@/mnt/cloudshared/someOtherCertificate.key"
+         }
+      },
+
+      {
+         "id": "cloudrp0002",
+         "enabled":false,
+         "host": {
+            "address": "cloudrp0002.example.com",
+            "port": 7443
+         }
+      }
+   ]
+}
+```
+
+### certificate
+* **certificate** the default certificate to use if an individual peer connection does not have a certificate specified.
+
+* **key** the default certificate private key to use if an individual peer connection does not have a certificate private key specified
+
+### peerTls
+This section deals with TLS connections between the peers in the mesh.  Note that this is the default for the entire mesh and can be overridden in each Rallypoint's configuration in its *peerTls* section.
+
+* **verifyPeers** indicates whether the Rallypoint should ask for, and verify, a peer's X.509 certificate - ensuring mutual authentication as well as certificate-based message-signing.  It's a pretty good idea to enable this but, if you can't be bothered to authenticate peer, you can turn tbis off.
+
+* **allowSelfSignedCertificates** indicates whether the Rallypoint will accept certificates from peers that have been self-signed - i.e. not issued by a known certificate authority.  You should generally leave this disabled unless the certificates you're using on your peers have to be self-signed.
+
+* **caCertificates** is an array of CA certificates - in PEM format - that the Rallypoint will use to verify peer certificates.  As with other certificate setting, these strings can be the actual PEM text or references to files.
+
+### peers
+This is an array of peer objects, each describing an individual peer in the mesh as follows:
+
+* **id** is the unique ID of the peer and should match the *id* field in the Rallypoint's configuration.
+
+* **enabled** indicates whether this peer is enabled - i.e. whether other Rallypoints should connect to it.  This element is useful if you want to disable connection to peer without removing the information from the mesh file.
+
+* **host/address** is the DNS name or IP address of the peer.
+
+* **host/port** is the peer's TCP port to connect to and must match the *listenPort* in that peer's configuration.
+
+* **certificate** allows you to specify a particular X.509 certificate and private key for this peer - i.e. not use the default.

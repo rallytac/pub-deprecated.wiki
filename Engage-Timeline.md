@@ -1,0 +1,151 @@
+# UNDER CONSTRUCTION
+
+# Overview
+Timelines are Engage's method for tracking events that occur so they can be used for reporting, analysis, evidenciary purposes, and so on.  Timelines are also very often used for quick-and-easy "lookbacks" to hear or see what happened on a group - for example, to play back audio that was recently received.
+
+
+## Timelines, Events, and Database
+Each group has its own timeline and has the same identifier as the group.  Within that timeline, events are tracked - each with a unique identifier.  All of this information is kept inside an embedded SQLite database maintained by Engage.  
+
+This database typically resides in the primary storage area specified by the engine policy but it can also be configured to only reside in memory.  That way, there is no record of events outside of the executing process instance of Engage.
+
+### Events Table
+All Timeline events are stored in a single table.
+
+|Name|SQL Type|Description|Comments|
+|-|-|-|-|
+|event_id|CHAR(38)|Unique event identifier|A valid GUID|
+|group_id|CHAR(38)|Group identifier|A valid GUID|
+|type|INT|Type of event|0 = undefined<br>1 = audio<br>2 = location|
+|direction|INT|Direction of event|0 = undefined<br>1 = inbound<br>2 = outbound<br>3 = inbound and outbound<br>4 - undefined|
+|this_node_id|CHAR(38)|The identifier of the Engage node that recorded the event|A valid GUID|
+|ts_started|DATETIME|Wallclock timestamp when the event began|Unix timestamp in milliseconds|
+|ts_ended|DATETIME|Wallclock timestamp when the event ended|Unix timestamp in milliseconds|
+|in_progress|BOOL|Indicates if the event is/was in progress during the last database write||
+|file_uri|TEXT|The name of the disk file where the event is stored - may be empty if no disk file was created - e.g. "file://./timelines/{f4ef4bc6-d692-4b59-9631-ca5f8726e6e5}/{a8c336d3-d9f4-4a55-845c-a516d8de657c}.wav" for audio data stored in a RIFF container such as a Microsoft Wave audio file.|
+|node_id|CHAR(38)|Identifier of the Engage node that generatred the event|A valid GUID if not empty|
+|alias|CHAR(16)|Alias/uit ID of the Engage entity that generatred the event|A Engage alias string if not empty|
+|rxtx_flags|INT|Bit flags associated with RX/TX of the event|For example:<br>0x0001 = emergency<br>0x0004 = generating entity is an automated system|
+|metadata|TEXT|Textual metadata associated with the event|Metadata is free-format and event specific.  However, as an example, an audio event would embed JSON into the RIFF container to describe the audio more clearly.  This metadata is retained in the database record as well.|
+
+### Querying
+Querying a timeline for events is accomplished by calling the **engageQueryTimeline()** API, passing the ID of the group who's timeline you're interested in along with parameters that form the criteria for processing against the database.  
+
+For example, a JSON parameter structure like this:
+
+```json
+{
+    "maxCount": 3,                   // We only want 3 events
+    "mostRecentFirst": true,         // We want the events 
+    "startedOnOrAfter": 0,           // The UNIX timestamp (in milliseconds) on or after the event started
+    "endedOnOrBefore": 0,            // The UNIX timestamp (in milliseconds) on or before the event end
+    "onlyDirection": 0,              // Limit to reevents  of a particular direction (see above)
+    "onlyType": 0,                   // Limit to events of a particular type (see above)
+    "onlyCommitted": true,           // We only want completed events, not events that are still in progress
+    "onlyAlias": "",                 // Limit to events from a particular alias/unit ID
+    "onlyNodeId": ""                 // Limit to events from a particular Engage node
+}
+```
+
+Results in output that looks like this:
+
+```json
+{
+   "success": true,                 // The query was successful
+   "started": 1573338467,           // The first event started at this timestamp
+   "ended": 1573345307,             // The last event ended at this timestamp
+
+   // Here's the array of events - there are 3 of them as per the JSON parameters
+   "events": [
+      {
+         "audio": {
+            "ms": 6840.0,
+            "samples": 109440
+         },
+         "direction": 4,
+         "ended": 1573345307,
+         "groupId": "6187885c-80aa-45f3-986d-0661146ae168",
+         "id": "{d88e7262-f04d-a69d-cd85-16795469ffba}",
+         "inProgress": false,
+         "started": 1573338467,
+         "type": 1,
+         "uri": "file://.//timelines/6187885c-80aa-45f3-986d-0661146ae168/{d88e7262-f04d-a69d-cd85-16795469ffba}.wav"
+      },
+      {
+         "audio": {
+            "ms": 6420.0,
+            "samples": 102720
+         },
+         "direction": 4,
+         "ended": 1573344887,
+         "groupId": "6187885c-80aa-45f3-986d-0661146ae168",
+         "id": "{fed0c559-eae2-4cee-57d0-3be0abcdb5c6}",
+         "inProgress": false,
+         "started": 1573338467,
+         "type": 1,
+         "uri": "file://.//timelines/6187885c-80aa-45f3-986d-0661146ae168/{fed0c559-eae2-4cee-57d0-3be0abcdb5c6}.wav"
+      },
+      {
+         "audio": {
+            "ms": 3660.0,
+            "samples": 58560
+         },
+         "direction": 4,
+         "ended": 1573342127,
+         "groupId": "6187885c-80aa-45f3-986d-0661146ae168",
+         "id": "{7947d42a-302a-ed96-4125-8fbed91ac6a4}",
+         "inProgress": false,
+         "started": 1573338467,
+         "type": 1,
+         "uri": "file://.//timelines/6187885c-80aa-45f3-986d-0661146ae168/{7947d42a-302a-ed96-4125-8fbed91ac6a4}.wav"
+      }
+   ]
+}
+```
+
+Because the timeline database is SQL-based, queries are submitted as "**SELECT**" SQL query statements and are generated automatically based on the JSON parameters.
+
+If you're feeling adventurous, though, you can provide your own SQL which Engage will use instead of building a SQL query based on the parameters in the JSON above.  To do this, all you need to do is provide a JSON attribute named "**sql**" in the JSON.  Engage will ignore any other parameters in the JSON object and use your SQL as provided.
+
+For example, if you just wanted a count of the events for group **{44078f0a-407f-45b3-bd8f-93c76a5c9d1a}**, your JSON would look as follows:
+
+```json
+{
+    "sql":"SELECT COUNT(*) AS event_count FROM timeline_events WHERE group_id = '{44078f0a-407f-45b3-bd8f-93c76a5c9d1a}';"
+}
+```
+
+Assuming there is a group timeline with this identifier and it has 278 events, Engage will execute this query and return the following JSON:
+```json
+{
+    "success": true,
+    "records": [
+        {"event_count": "278"}
+    ]
+}
+```
+
+Notice how the JSON attribute name "**event_count**" matches the name specified in the "**AS**" portion of the SQL statement.  For each record returned by the query, Engage will create JSON attribute names from the column names in the resultant record.
+
+Also notice that the value of the attribute (in this case "**278**") is returned as a JSON string.  For these kinds of queries, Engage always returns values as strings regardless of their actual data type.
+
+Finally, be aware that for your own SQL queries, your resulting JSON report will not have the "**started**" and "**ended**" attributes.  Also, instead of an array of "**events**" being returned, you will have an array of "**records**".
+
+Now, let's say that your SQL is invalid.  The result will indicate that the operation was not successful.  There is also generally an error message included - but that may not always be the case.
+
+For example:
+
+```json
+{
+    "sql":"SELECT foo FROM bar;"
+}
+```
+
+Will result in:
+
+```json
+{
+   "success": false,
+   "errorMessage": "no such table: bar"
+}
+```

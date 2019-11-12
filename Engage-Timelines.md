@@ -71,6 +71,7 @@ Results in output that looks like this:
 ```javascript
 {
    "success": true,                 // The query was successful
+   "count": 3,                      // The number of items returned
    "execMs": 0.556381,              // The operation completed in 0.556381 milliseconds
    "started": 1573338467,           // The first event started at this timestamp
    "ended": 1573345307,             // The last event ended at this timestamp
@@ -139,6 +140,7 @@ Assuming there is a group timeline with this identifier and it has 278 events, E
 ```javascript
 {
     "success": true,
+    "count": 1,
     "execMs": 0.774007,
     "records": [
         {"event_count": "278"}

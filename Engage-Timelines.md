@@ -153,6 +153,10 @@ Will result in:
 }
 ```
 
-Finally, running your own SQL can be dangerous is you're not skilled at SQL.  You run the risk of adversely affecting Engage's core operation or even breaking your database altogether.  Engage will certainly do as much as it can to protect you from making changes to the database, but we can't think of every possible mistake someone could make.  
+
+#### Caution!
+Finally, running your own SQL can be dangerous if you're not skilled at SQL.  You run the risk of adversely affecting Engage's core operation or even breaking your database altogether.  Engage will certainly do as much as it can to protect you from making changes to the database, but we can't think of every possible mistake someone could make.  
+
+While Engage's database is tuned and indexed for it's own internal queries, your queries may not be able to take advantage of that tuning.  So, to provide some guideline on how your SQL performs (as well as Engage's internal queries), the "**execMs**" JSON attribute is provide in results.  This is a measurement of the number of milliseconds it took to conduct the entire operation.  It should ideally be less that 1ms for pretty much any query.
 
 **Bottom-line, use your own SQL with caution!**

@@ -30,7 +30,7 @@ All Timeline events are stored in a single table.
 
 #### Indexes
 
-Indexes on the event table are as follows
+Indexes on the event table are as follows:
 |Columns|Comments|
 |-|-|
 |event_id|UNIQUE|

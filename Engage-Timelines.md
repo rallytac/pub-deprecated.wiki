@@ -27,22 +27,25 @@ All Timeline events are stored in a single table.
 |alias|CHAR(16)|Alias/uit ID of the Engage entity that generatred the event|A Engage alias string if not empty|
 |rxtx_flags|INT|Bit flags associated with RX/TX of the event|For example:<br>0x0001 = emergency<br>0x0004 = generating entity is an automated system|
 |metadata|TEXT|Textual metadata associated with the event|Metadata is free-format and event specific.  However, as an example, an audio event would embed JSON into the RIFF container to describe the audio more clearly.  This metadata is retained in the database record as well.|
+|archived|BOOL|Indicator of whether the event has been archived for long-term storage||
 
 #### Indexes
 
 Indexes on the event table are as follows:
-|Columns|Comments|
+
+|Column(s)|Comments|
 |-|-|
 |event_id|UNIQUE|
-|group_id| |
-|type| |
-|direction| |
-|ts_started| |
-|ts_ended| |
-|in_progress| |
-|node_id| |
-|alias| |
-|group_id, type, ts_started| |
+|group_id||
+|type||
+|direction||
+|ts_started||
+|ts_ended||
+|in_progress||
+|node_id||
+|alias||
+|group_id, type, ts_started||
+|archiver_flags||
 
 ### Querying
 Querying a timeline for events is accomplished by calling the **engageQueryTimeline()** API, passing the ID of the group who's timeline you're interested in along with parameters that form the criteria for processing against the database.  
@@ -171,8 +174,18 @@ Will result in:
 
 
 #### Caution!  Proceed With Care.
-Finally, running your own SQL can be dangerous if you're not skilled at SQL.  You run the risk of adversely affecting Engage's core operation or even breaking your database altogether.  Engage will certainly do as much as it can to protect you from making changes to the database, but we can't think of every possible mistake someone could make.  
+Running your own SQL can be dangerous if you're not skilled at SQL.  You run the risk of adversely affecting Engage's core operation or even breaking your database altogether.  Engage will certainly do as much as it can to protect you from making changes to the database, but we can't think of every possible mistake someone could make.  
 
 While Engage's database is tuned and indexed for it's own internal queries, your queries may not be able to take advantage of that tuning.  So, to provide some guideline on how your SQL performs (as well as Engage's internal queries), the "**execMs**" JSON attribute is provide in results.  This is a measurement of the number of milliseconds it took to conduct the entire operation.  It should ideally be less than 1 millisecond for pretty much any query.
 
 **Bottom-line, use your own SQL with caution!**
+
+### Archival
+
+To prevent unfettered growth over time of the database as well as the external files associated with events, Engage periodically removes events that meet various criteria.  These include factors such as storage quota maximums reached, number of events being tracked, disk space utilization, and so on.
+
+If you need to place events into long-term storage - such as a centralized archival cloud using a third-party archiver; there are a number of strategies that a local agent activing on behalf of the archiver could use.
+
+* **Directory scanning**: This is pretty straightforward.  Simply perform recursive scans from the root of the timeline storage directory, and adding them to the central system.  You will of course need to track which files had already been processed, which ones are still in progress, and so on.
+
+* **Via the database**: Open a SQLite connection to the database (assuming it has been configured to be stored on disk and not in memory).  Run your queries using the "*archived*" and "*in_progress*" booleans to track which which events need your attention.  Once you've archived the event, update the database to set the "*archived*" field.

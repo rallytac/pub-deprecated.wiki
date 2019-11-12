@@ -33,7 +33,7 @@ Querying a timeline for events is accomplished by calling the **engageQueryTimel
 
 For example, a JSON parameter structure like this:
 
-```json
+```javascript
 {
     "maxCount": 3,                   // We only want 3 events
     "mostRecentFirst": true,         // We want the events 
@@ -49,7 +49,7 @@ For example, a JSON parameter structure like this:
 
 Results in output that looks like this:
 
-```json
+```javascript
 {
    "success": true,                 // The query was successful
    "started": 1573338467,           // The first event started at this timestamp
@@ -116,7 +116,7 @@ For example, if you just wanted a count of the events for group **{44078f0a-407f
 ```
 
 Assuming there is a group timeline with this identifier and it has 278 events, Engage will execute this query and return the following JSON:
-```json
+```javascript
 {
     "success": true,
     "records": [
@@ -135,7 +135,7 @@ Now, let's say that your SQL is invalid.  The result will indicate that the oper
 
 For example:
 
-```json
+```javascript
 {
     "sql":"SELECT foo FROM bar;"
 }
@@ -143,7 +143,7 @@ For example:
 
 Will result in:
 
-```json
+```javascript
 {
    "success": false,
    "errorMessage": "no such table: bar"

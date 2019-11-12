@@ -28,6 +28,23 @@ All Timeline events are stored in a single table.
 |rxtx_flags|INT|Bit flags associated with RX/TX of the event|For example:<br>0x0001 = emergency<br>0x0004 = generating entity is an automated system|
 |metadata|TEXT|Textual metadata associated with the event|Metadata is free-format and event specific.  However, as an example, an audio event would embed JSON into the RIFF container to describe the audio more clearly.  This metadata is retained in the database record as well.|
 
+#### Indexes
+
+Indexes on the event table are as follows
+|Columns|Comments|
+|-|-|
+|event_id|UNIQUE|
+|group_id||
+|type||
+|direction||
+|ts_started||
+|ts_ended||
+|in_progress||
+|node_id||
+|alias||
+|group_id, type, ts_started||
+
+
 ### Querying
 Querying a timeline for events is accomplished by calling the **engageQueryTimeline()** API, passing the ID of the group who's timeline you're interested in along with parameters that form the criteria for processing against the database.  
 

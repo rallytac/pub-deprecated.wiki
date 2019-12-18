@@ -1,15 +1,21 @@
 # Overview
-TODO ...
+As you know, Engage is a high-performance engine that provides communications capabilities for applications.  When developing those applications, or when we just want to test something out on a network or interoperate with a 3rd-party system, it would be ideal to use a simple command-line application on a platform that Engage works on and which offers a terminal-style interface.
+
+For this purpose, we created the Engage-Cmd application.  This is a tool we use here at Rally Tactical Systems to exercise Engage, to test out new ideas, and so on.  Engage-Cmd also serves as a reference application for developers to learn how to call the Engage APIs because its provided as C++ source code (as well as binary versions for a variety of platforms).
+
+Now, because Engage-Cmd is a command-line application, your interaction with it is via typed commands in a terminal window (and there's tons of commands!).  While this is great for quick-and-easy testing, it would be great if these commands could be automated in some fashion for purposes of frequent operations or, in the case of QA testing, repetitive operations.  We have a answer for that - scripting!
+
+A script is simply a text file containing a set of instructions that Engage-Cmd carries out.  These commands are part of a very simple (and rather limited) language that Engage-Cmd supports.  While the language is unsophisticated, it does have a few benefits - including simplicity and ease of understanding.  Also, because the language is so incredibly simple, Engage-Cmd is kept minimal as a result and there is not any dependency on external language interpreter such as Python or Ruby.  (We noted that Engage-Cmd is provided in source form in the RTS public Github repository so feel free to modify the code to add your own features and capabilities.)
 
 ## Stuff We'll Need
-TODO ...
+Besides the actual Engage-Cmd executable, we're going to need some additional goodies to make everything work.  We're going to need configurations, certificates (and keys), and (of course) a script.  So let's get going...
 
 ### Engine Policy
 Engage has a **lot** of configuration options so that it can be tuned for specific use-cases, platform specific operations, and so on.  While most of these options can generally be left to their defaults; there are some items that need to be provided.  These are provided in a configuration known as the "*Engine Policy*".
 
 To keep things simple we're going to use the smallest number of policy settings we can get away with.  We really just need details about security-related items such as the default X.509 certificate that Engage will use and licensing information.  (Actually ... even licensing is optional.  If Engage isn't licensed, everything works as expected except that audio transmission is limited to 3 seconds at a time.)
 
-One thing we might need to tweak, though, is which network interface to use.  This is particularly important on computers with multiple network conenctions.  This policy includes the "***defaultNic***" property - which is empty.  Leave it as-is or, if you need to specify a network interface, provide the operating-system defined name such as "***en0***", "***ens33***", "***wlan0***", and so on.
+One thing we might need to tweak, though, is which network interface to use.  This is particularly important on computers with multiple network connections.  This policy includes the "***defaultNic***" property - which is empty.  Leave it as-is or, if you need to specify a network interface, provide the operating-system defined name such as "***en0***", "***ens33***", "***wlan0***", and so on.
 
 Copy and paste this content into a file named "***test-policy.json***".
 ```javascript
@@ -39,7 +45,7 @@ Copy and paste this content into a file named "***test-policy.json***".
 
 
 ### Mission Configuration
-Engage-cmd needs a mission configuration that it'll use.  For this example, we're going to have a super-simple mission configuration that consists of a single audio group named "Test Group 1".  We're going to want the group to function on a multicast network or in a unicast configuration using a Rallypoint.  So we'll include a multicast address and port for the multicast use-case.
+Engage-Cmd needs a mission configuration that it'll use.  For this example, we're going to have a super-simple mission configuration that consists of a single audio group named "Test Group 1".  We're going to want the group to function on a multicast network or in a unicast configuration using a Rallypoint.  So we'll include a multicast address and port for the multicast use-case.
 
 Also, because we might want to take a look at the traffic on the network using an analyzer such as Wireshark, we're not going to encrypt the traffic (i.e. no "*cryptoPassword*" attribute).  Finally, we're going to want to use a simple audio CODEC that is easily understood by tools such as Wireshark.  For this purpose we'll use G.711 muLaw ("*encoder*" of a value of *1*) and framing our RTP packets in 20 millisecond blocks.
 
@@ -77,7 +83,7 @@ Copy and paste this content into a file named "***test-mission.json***".
 ```
 
 ### Rallypoint Information
-If we're going to run in multicast mode, we don't need any additional configuration.  However, if we want to use a Rallypoint then we're going to need to tell Engage about it.  While this information is ultimately contained in each group's configuration in the mission, Engage-Cmd has a neat feature whereby it will merge Rallypoint information into a group's information from a mission file prior to giving it to the Engage Engine.  The beneif tof this is that we can switch between multticast and unicast (Rallypoint) mode for a mission simply by telling Engage-Cmd about the Rallypoint configuratio file.  In other words, we don't need to maintain seperate mission configurations (for multicast and unicast respectively).  And that's terrific because mission configurations can become quite complex and there's always a risk of our mission configurations getting out of sync if we have more than one that basically describe the same thing - except for Rallypoint information.
+If we're going to run in multicast mode, we don't need any additional configuration.  However, if we want to use a Rallypoint then we're going to need to tell Engage about it.  While this information is ultimately contained in each group's configuration in the mission, Engage-Cmd has a neat feature whereby it will merge Rallypoint information into a group's information from a mission file prior to giving it to the Engage Engine.  The benefit to this is that we can switch between multicast and unicast (Rallypoint) mode for a mission simply by telling Engage-Cmd about the Rallypoint configuration file.  In other words, we don't need to maintain separate mission configurations (for multicast and unicast respectively).  And that's terrific because mission configurations can become quite complex and there's always a risk of our mission configurations getting out of sync if we have more than one that basically describe the same thing - except for Rallypoint information.
 
 If we assume that our Rallypoint is at "**rallypoint.example.com**", our Rallypoint configuration looks as follows.  Copy and paste this content into a file named "***test-rp.json***" and change "**rallypoint.example.com**" to the IP address or DNS hostname of your Rallypoint.  Note that we have turned off peer verification and allowed self-signed certificates in this example.  This is done so that we can connect to Rallypoints that may not be operating in high-security mode.  If your Rallypoint is operating in this mode, feel free to enable peer verification and disallow self-signed certificates.
 ```javascript
@@ -167,11 +173,7 @@ yWdg+8X18MT6Yy5WYfiYU+gwbhqkekMbU0QzYKae
 ```
 
 ### Rallypoint Information
-Finally, the whole point of this wiki is to explain how we can automate a testing using a script, so this is a good time to actually show what the script looks like.
-
-A script is simply a text file containing a set of instructions that Engage-Cmd carries out.  These commands are part of a very simple (and rather limited) language that Engage-Cmd supports.  While the lanuguage is unsophisticated, it does have a few benefits - including simplicity and ease of understanding.  Also, because the lanugage is so simple, Engage-Cmd is kept simple as a result and there is not dependency on an external (albeit more sophisticated) language interperter such as Python or Ruby.  (Engage-Cmd is provided in source form in the Rallytac public Github repository so feel free to modify the code to add your own features and capabilities.)
-
-Here's our script.  It's pretty straightforward so rather than explain it in detail here, take a read through it.  Note that lines that begin with "**#**" are comments that are ignored by Engage-Cmd.
+Finally, the whole point of this wiki is to explain how we can automate a testing using a script, so this is a good time to actually show what the script looks like.  Here's it is.  It's pretty straightforward so rather than explain it in detail here, take a read through it.  Note that lines that begin with "**#**" are comments that are ignored by Engage-Cmd.
 
 Copy and paste this content into a file named "***test-1.engagescript***".
 ```
@@ -242,14 +244,14 @@ set pttcount 0
 ## Running It In Multicast Mode
 Now that we have everything in place, we can get going with our test.  This is pretty straight-forward.
 
-Make sure that you have the correct binaries for the platform you're running on - you can get these from the "***bin***" folder on the Rallytac Github public repository, place them in the same directory as the files you saved above, and run the following:
+Make sure that you have the correct binaries for the platform you're running on - you can get these from the "***bin***" folder on the RTS Github public repository, place them in the same directory as the files you saved above, and run the following:
 ```shell
 ./engage-cmd -ep:test-policy.json -mission:test-mission.json -script:test-1.engagescript
 ```
 
 If all goes well, you should see a whole lot of activity as the script executes.  To stop execution, simply press Ctrl-C.
 
-Here's an example output of this script running on a Macbook Pro.  While some output may be a little different on your machine, most of the output shoudl be the same.
+Here's an example output of this script running on a MacBook Pro.  While some output may be a little different on your machine, most of the output should be the same.
 
 ```shell
 My-MacBook-Pro:tmp dev$ ./engage-cmd -ep:test-policy.json -mission:test-mission.json -script:test-1.engagescript
@@ -370,7 +372,7 @@ Hopefully everything worked great for you.  Now, if you want to connect through 
 ./engage-cmd -ep:test-policy.json -mission:test-mission.json -rp:test-rp.json -script:test-1.engagescript
 ```
 
-Here's the sample from that Macbook Pro as an example.  You'll notice some errors reported about not being able to connect to "rallypoint.example.com".  That's because the "***test-rp.json***" file is not pointed to a valid Rallypoint host name.  You should not see this if you've entered all the info needed correctly.
+Here's the sample from that MacBook Pro as an example.  You'll notice some errors reported about not being able to connect to "rallypoint.example.com".  That's because the "***test-rp.json***" file is not pointed to a valid Rallypoint host name.  You should not see this if you've entered all the info needed correctly.
 
 ```shell
 My-MacBook-Pro:tmp dev$ ./engage-cmd -ep:test-policy.json -mission:test-mission.json -rp:test-rp.json -script:test-1.engagescript

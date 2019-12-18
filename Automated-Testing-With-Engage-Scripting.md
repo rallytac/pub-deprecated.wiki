@@ -1,5 +1,3 @@
-# Automated Testing With Engage-Cmd
-
 # Overview
 TODO ...
 
@@ -105,7 +103,7 @@ If we assume that our Rallypoint is at "**rallypoint.example.com**", our Rallypo
 One last thing before we can get going is the need for security certificates.  You probably saw references to these in the policy file as well as the Rallypoint configuration.  Don't worry too much about right now about how and why they're used - just trust that you need them.
 
 Copy and paste the following into a file named "***rtsCA.pem***".
-```javascript
+```
 -----BEGIN CERTIFICATE-----
 MIIDYzCCAsUCCQCv5htRvPUEMTAKBggqhkjOPQQDAjCB9TELMAkGA1UEBhMCVVMx
 EzARBgNVBAgMCldhc2hpbmd0b24xEDAOBgNVBAcMB1NlYXR0bGUxJTAjBgNVBAoM
@@ -130,7 +128,7 @@ mh/JGZAhEw==
 ```
 
 Copy and paste the following into a file named "***rtsFactoryDefaultEngage.pem***".
-```javascript
+```
 -----BEGIN CERTIFICATE-----
 MIIDZjCCAscCCQCty2HImU4h4TAKBggqhkjOPQQDAjCB9TELMAkGA1UEBhMCVVMx
 EzARBgNVBAgMCldhc2hpbmd0b24xEDAOBgNVBAcMB1NlYXR0bGUxJTAjBgNVBAoM
@@ -155,7 +153,7 @@ lsr93Xdm0Z9nJA==
 ```
 
 Copy and paste the following into a file named "***rtsFactoryDefaultEngage.key***".
-```javascript
+```
 -----BEGIN EC PARAMETERS-----
 BgUrgQQAIw==
 -----END EC PARAMETERS-----
@@ -176,7 +174,7 @@ A script is simply a text file containing a set of instructions that Engage-Cmd 
 Here's our script.  It's pretty straightforward so rather than explain it in detail here, take a read through it.  Note that lines that begin with "**#**" are comments that are ignored by Engage-Cmd.
 
 Copy and paste this content into a file named "***test-1.engagescript***".
-```javascript
+```
 # Engage Test Script
 
 # Create Test Group 1 (it's group index is 0 as per the mission configuration), wait for

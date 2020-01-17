@@ -187,32 +187,33 @@ waitforgroup 0 created goto abort.created after 5000
 # Join Test Channel 1, wait for up to 5000 ms to get our notification
 join 0
 waitforgroup 0 joined goto abort.joined after 5000
-waitforgroup 0 connected goto abort.connected after 5000
 
 # Zero this out
 set pttcount 0
 
 :looptop
     # Sleep between PTTs
-    sleep 50
+    sleep 1000
 
     # Bump our PTT counter
     add pttcount 1
 
+    # Start transmitting and wait for up to 5000 ms for our notification of txstarted.  If 
+    # this fails, just go back to the start of the loop where we sleep for a little while.
+    begintx 0
+    waitforgroup 0 txstarted goto looptop after 5000
+
     # Log starting of PTT
     message.info START TX - PTT count = ${pttcount}
 
-    # Start transmitting and wait for up to 5000 ms for our notification of txstarted
-    begintx 0
-    waitforgroup 0 txstarted goto abort.txstarted after 5000
-    
     # Keep transmitting for a while - 2.5 seconds (2500 milliseconds) in this case
     sleep 2500
 
-    # Stop transmitting and wait for up to 5000 ms for our notification of txended
+    # Stop transmitting and wait for up to 5000 ms for our notification of txended.   If 
+    # this fails, just go back to the start of the loop where we sleep for a little while.
     message.info END TX
     endtx 0
-    waitforgroup 0 txended goto abort.txended after 5000
+    waitforgroup 0 txended goto looptop after 5000
 
     # Go again
     goto looptop
@@ -228,14 +229,6 @@ set pttcount 0
 
 :abort.connected
     message.fatal Fatal error encountered while waiting for group connected!
-    goto done
-
-:abort.txstarted
-    message.fatal Fatal error encountered while waiting for group tx started!
-    goto done
-
-:abort.txended
-    message.fatal Fatal error encountered while waiting for group tx ended!
     goto done
 
 :done

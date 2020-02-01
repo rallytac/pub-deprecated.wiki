@@ -2,7 +2,7 @@
 |-|-|-|-|
 |G.711 ulaw @ 64kbps|1|0|2.2ms|
 |G.711 alaw @ 64kbps|2|8|2.2ms|
-|GSM 6.10 @ 13.3kbps|3||2.3ms|
+|GSM 6.10 @ 13.3kbps|3|3|2.3ms|
 |AMR Narrowband @ 4.75kbps|10|122|2.5ms|
 |AMR Narrowband @ 5.15kbps|11|122|2.5ms|
 |AMR Narrowband @ 5.9kbps|12|122|2.5ms|

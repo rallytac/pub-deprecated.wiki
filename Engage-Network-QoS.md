@@ -60,7 +60,7 @@ On BSD-style OSX and iOS platforms, Engage requests a network service level of t
 |-|-|-|
 |0|0|NET_SERVICE_TYPE_BE|
 |1|AF43|NET_SERVICE_TYPE_SIG|
-|2|EF46|priVideo|
+|2|EF46|NET_SERVICE_TYPE_VI|
 |3|EF46|NET_SERVICE_TYPE_VO|
 
 ### Windows

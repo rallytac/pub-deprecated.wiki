@@ -2,7 +2,7 @@
 
 The concept of application quality of service for covers a broad spectrum and can incorporate criteria such as network traffic prioritization, machine-level traffic prioritization, access control, user experience, responsiveness to outages, service-level agreements, and a variety of other areas.  This article will only cover the first two mentioned - network traffic prioritization and machine-level traffic prioritization.
 
-Most network folks have a pretty good grasp of prioritization of network traffic but, in case you'd like a refresher and dig a little deeper, take a look at the Wikpedia article on [QoS](https://en.wikipedia.org/wiki/Quality_of_service).  Also, check out [DSCP](https://en.wikipedia.org/wiki/Differentiated_services).
+Most network folks have a pretty good grasp of prioritization of network traffic but, in case you'd like a refresher and dig a little deeper, take a look at the Wikpedia articles on [QoS](https://en.wikipedia.org/wiki/Quality_of_service) and [DSCP](https://en.wikipedia.org/wiki/Differentiated_services).
 
 ## Group-by-Group QoS
 The first concept to understand is that Engage handles QoS settings on a group-by-group basis.  For administrators and network designers, this means that you can fine-tune your Engage traffic - especially in those environments where throughput may be limited and you want to grant higher priority to certain groups/channels.  For developers, its important for this purpose to ensure that your applications support group-by-group QoS settings.

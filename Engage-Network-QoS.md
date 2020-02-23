@@ -64,7 +64,7 @@ On BSD-style OSX and iOS platforms, Engage requests a network service level of t
 |3|EF46|NET_SERVICE_TYPE_VO|
 
 ### Windows
-Under Microsoft Windows, Engage uses the Windows qWAVE interface to set outgoing traffic shaping.  The high-level nature of qWAVE does not give Engage as much control over the final marking marking when the application is run with standard privilege. That is determined by the operating system.  The resulting DSCP values are DS Class Selectors as determined by Windows rather than DSCP values.
+Under Microsoft Windows (from Windows 7 onward), Engage uses the Windows [qWAVE](https://docs.microsoft.com/en-us/previous-versions/windows/desktop/qos/quality-windows-audio-video-experience--qwave-) interface to set outgoing traffic shaping.  The high-level nature of qWAVE does not give Engage as much control over the final marking marking when the application is run with standard privilege. That is determined by the operating system.  The resulting DSCP values are DS Class Selectors as determined by Windows rather than DSCP values.
 
 *Without admninistrative privileges*
 |Engage Priority|Class Selector|QoS Profile|

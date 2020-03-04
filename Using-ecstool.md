@@ -217,5 +217,5 @@ Using the elements in the certificate store is a function of the application usi
 .
 ```
 
-Please refer to the [Engage Security](https://github.com/rallytac/pub/wiki/Engage-Security.md) wiki article for more detailed information.
+Please refer to the [Engage Security](Engage-Security) wiki article for more detailed information.
 

@@ -49,10 +49,10 @@ For this operation, the name of the file containing the PEM representation of th
 
 >Note that adding an element with an ID that already exists will overwrite the existing element (including the certificate and private key).  In other words, "***add***" effectively means "***addOrUpdate***".
 
-For example, assuming we are adding just a certificate which we will identify as "***rtsFactoyDefaultForClient***", our command-line looks as follows (assuming the certificate PEM resides in "***rtsFactoryDefaultEngage.pem***"):
+For example, assuming we are adding just a certificate which we will identify as "***rtsFactoryDefaultForClient***", our command-line looks as follows (assuming the certificate PEM resides in "***rtsFactoryDefaultEngage.pem***"):
 
 ```shell
-$ ecstool test.certstore add rtsFactoyDefaultForClient rtsFactoryDefaultEngage.pem
+$ ecstool test.certstore add rtsFactoryDefaultForClient rtsFactoryDefaultEngage.pem
 ---------------------------------------------------------------------------------
 Engage Certstore Tool version 1.124.8884 for darwin_x64
 Copyright (c) 2019 Rally Tactical Systems, Inc.
@@ -63,8 +63,8 @@ mfd:256
 ---------------------------------------------------------------------------------
 2020:03:03 20:27:33.091 [0x110d6d5c0-                ] I/CertStore: Loading 'test.certstore'
 2020:03:03 20:27:33.093 [0x110d6d5c0-                ] I/CertStore: Saving 'test.certstore'
-2020:03:03 20:27:33.128 [0x110d6d5c0-                ] I/CertStore: Added/updated certificate 'rtsFactoyDefaultForClient'
-added/updated certificate for rtsFactoyDefaultForClient
+2020:03:03 20:27:33.128 [0x110d6d5c0-                ] I/CertStore: Added/updated certificate 'rtsFactoryDefaultForClient'
+added/updated certificate for rtsFactoryDefaultForClient
 ```
 
 Listing the certificate store would look as follows (notice "(CERTIFICATE ONLY"):
@@ -82,13 +82,13 @@ mfd:256
 fileName..........: test.certstore
 version...........: 1
 1 CERTIFICATES
-	rtsFactoyDefaultForClient  (CERTIFICATE ONLY)
+	rtsFactoryDefaultForClient  (CERTIFICATE ONLY)
 ```
 
 Now let's say we have a private key that goes along with the certificate, and its PEM resides in "***rtsFactoryDefaultEngage.key***", our command-line looks as follows:
 
 ```shell
-$ ecstool test.certstore add rtsFactoyDefaultForClient rtsFactoryDefaultEngage.pem rtsFactoryDefaultEngage.key
+$ ecstool test.certstore add rtsFactoryDefaultForClient rtsFactoryDefaultEngage.pem rtsFactoryDefaultEngage.key
 ---------------------------------------------------------------------------------
 Engage Certstore Tool version 1.124.8884 for darwin_x64
 Copyright (c) 2019 Rally Tactical Systems, Inc.
@@ -99,8 +99,8 @@ mfd:256
 ---------------------------------------------------------------------------------
 2020:03:03 20:32:07.551 [0x11998b5c0-                ] I/CertStore: Loading 'test.certstore'
 2020:03:03 20:32:07.592 [0x11998b5c0-                ] I/CertStore: Saving 'test.certstore'
-2020:03:03 20:32:07.627 [0x11998b5c0-                ] I/CertStore: Added/updated certificate 'rtsFactoyDefaultForClient'
-added/updated certificate for rtsFactoyDefaultForClient
+2020:03:03 20:32:07.627 [0x11998b5c0-                ] I/CertStore: Added/updated certificate 'rtsFactoryDefaultForClient'
+added/updated certificate for rtsFactoryDefaultForClient
 ```
 
 Listing the certificate store contents would now look as follows (notice "(CERTIFICATE + PRIVATE KEY"):
@@ -119,7 +119,7 @@ mfd:256
 fileName..........: test.certstore
 version...........: 1
 1 CERTIFICATES
-	rtsFactoyDefaultForClient  (CERTIFICATE  + PRIVATE KEY)
+	rtsFactoryDefaultForClient  (CERTIFICATE  + PRIVATE KEY)
 ```
 
 
@@ -157,7 +157,7 @@ mfd:256
 fileName..........: test.certstore
 version...........: 1
 2 CERTIFICATES
-	rtsFactoyDefaultForClient  (CERTIFICATE  + PRIVATE KEY)
+	rtsFactoryDefaultForClient  (CERTIFICATE  + PRIVATE KEY)
 	rtsCertificateAuthority  (CERTIFICATE ONLY)
 ```
 
@@ -184,7 +184,7 @@ removed certificate and key for rtsCertificateAuthority
 For a description of a certificate, use the "***show***" operation.  For example:
 
 ```shell
-$ ecstool test.certstore show rtsFactoyDefaultForClient
+$ ecstool test.certstore show rtsFactoryDefaultForClient
 ---------------------------------------------------------------------------------
 Engage Certstore Tool version 1.124.8884 for darwin_x64
 Copyright (c) 2019 Rally Tactical Systems, Inc.
@@ -194,7 +194,7 @@ cpu:8
 mfd:256
 ---------------------------------------------------------------------------------
 2020:03:03 20:40:36.814 [0x1021d85c0-                ] I/CertStore: Loading 'test.certstore'
-id...............: [rtsFactoyDefaultForClient]
+id...............: [rtsFactoryDefaultForClient]
 subject..........: [/C=US/ST=Washington/L=Seattle/O=Rally Tactical Systems, Inc./OU=(c) 2019 Rally Tactical Systems, Inc. - For authorized use only/CN=Engage Factory Default Certificate/emailAddress=support@rallytac.com]
 issuer...........: [/C=US/ST=Washington/L=Seattle/O=Rally Tactical Systems, Inc./OU=(c) 2019 Rally Tactical Systems, Inc. - For authorized use only/CN=Rally Tactical Systems Root CA 1/emailAddress=support@rallytac.com]
 selfSigned.......: [0]
@@ -210,8 +210,8 @@ Using the elements in the certificate store is a function of the application usi
 .
 .
    "security":{
-      "certificate":"@certstore://rtsFactoyDefaultForClient",
-      "certificateKey":"@certstore://rtsFactoyDefaultForClient"
+      "certificate":"@certstore://rtsFactoryDefaultForClient",
+      "certificateKey":"@certstore://rtsFactoryDefaultForClient"
    }
 .
 .

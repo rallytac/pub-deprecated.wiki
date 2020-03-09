@@ -196,3 +196,17 @@ to either of your connected states being true or, to show no operation possible,
 }
 ```
 
+### 5. Very soon after Step 4. We get a disconnected event where the ***connectionType***  is 1 (multicast).  This is the indication that the multicast link has dropped.  You can ignore ***asFailover***.
+
+```javascript
+// on_ENGAGE_GROUP_DISCONNECTED: 
+{
+    "groupConnectionDetail":{
+        "asFailover":true,
+        "connectionType":1,
+        "id":"{12345678-abcd-1234-abcd-1234567890ab}",
+        "peer":"239.42.43.1:49000/239.42.43.1:49000"
+    }
+}
+```
+

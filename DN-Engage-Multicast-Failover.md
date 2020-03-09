@@ -142,25 +142,57 @@ to either of your connected states being true or, to show no operation possible,
 
 ### 1. Normal connection to Rallypoint.  We get a connected notification where the ***connectionType***  is 2 (rallypoint).  You can ignore ***asFailover***.
 
-```
-on_ENGAGE_GROUP_CONNECTED: {"groupConnectionDetail":{"asFailover":false,"connectionType":2,"id":"{12345678-abcd-1234-abcd-1234567890ab}","peer":"192.168.1.182:7443"}}
+```javascript
+// on_ENGAGE_GROUP_CONNECTED: 
+{
+    "groupConnectionDetail":{
+        "asFailover":false,
+        "connectionType":2,
+        "id":"{12345678-abcd-1234-abcd-1234567890ab}",
+        "peer":"192.168.1.182:7443"
+    }
+}
 ```
 
 ### 2. Rallypoint link goes down.  We get a disconnected event where the ***connectionType*** is 2 (rallypoint).  You can ignore ***asFailover***.
 
-```
-on_ENGAGE_GROUP_DISCONNECTED: {"groupConnectionDetail":{"asFailover":false,"connectionType":2,"id":"{12345678-abcd-1234-abcd-1234567890ab}","peer":"192.168.1.182:7443"}}
+```javascript
+//on_ENGAGE_GROUP_DISCONNECTED: 
+{
+    "groupConnectionDetail":{
+        "asFailover":false,
+        "connectionType":2,
+        "id":"{12345678-abcd-1234-abcd-1234567890ab}",
+        "peer":"192.168.1.182:7443"
+    }
+}
 ```
 
 ### 3. After 10 seconds or so, the multicast link comes up for failover purposes.  We get a connected event where the ***connectionType*** is 1 (multicast).  The ***asFailover*** boolean is true indicating that this link is up for failover purposes.
 
-```
-on_ENGAGE_GROUP_CONNECTED: {"groupConnectionDetail":{"asFailover":true,"connectionType":1,"id":"{12345678-abcd-1234-abcd-1234567890ab}","peer":"239.42.43.1:49000/239.42.43.1:49000"}}
+```javascript
+// on_ENGAGE_GROUP_CONNECTED
+{
+    "groupConnectionDetail":{
+        "asFailover":true,
+        "connectionType":1,
+        "id":"{12345678-abcd-1234-abcd-1234567890ab}",
+        "peer":"239.42.43.1:49000/239.42.43.1:49000"
+    }
+}
 ```
 
 ### 4. A little while later, the Rallypoint comes back online. We get a connected event where the ***connectionType***  is 2 (Rallypoint).  You can ignore ***asFailover***.
 
-```
-on_ENGAGE_GROUP_CONNECTED: {"groupConnectionDetail":{"asFailover":false,"connectionType":2,"id":"{12345678-abcd-1234-abcd-1234567890ab}","peer":"192.168.1.182:7443"}}
+```javascript
+// on_ENGAGE_GROUP_CONNECTED: 
+{
+    "groupConnectionDetail":{
+        "asFailover":false,
+        "connectionType":2,
+        "id":"{12345678-abcd-1234-abcd-1234567890ab}",
+        "peer":"192.168.1.182:7443"
+    }
+}
 ```
 

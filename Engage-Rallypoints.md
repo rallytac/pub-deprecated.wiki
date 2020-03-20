@@ -575,24 +575,26 @@ function loadVals()
         # Determine how long the process has been running
         UPTIME=`ps axo etime,%cpu,%mem,cmd | grep 'rallypointd -id' | grep -v grep | awk '{split($0,a); print a[1];}'`
 
-        # These come from the status file
-        ASOF=`date -d@${TS}`
+        # Parse our JSON into an array of strings
+       VALUE_ARRAY=(`jq '.ts,.connections.active,.connections.total,.healthChecks.rate,.links.clients.count,.links.peers.count,.routing.streams,.routing.blobs.rx.packets,.routing.blobs.tx.packets,.queue.depth,.queue.maxDepth,.queue.ops.count,.queue.ops.rate,.queue.ops.rateEma' "${FN}"`)
 
-        CONN_ACTIVE=`jq '.connections.active' "${FN}"` 
-        CONN_TOTAL=`jq '.connections.total' "${FN}"`
-        CONN_HC_RATE=`jq '.healthChecks.rate' "${FN}"`
-        CONN_CLIENTS=`jq '.links.clients.count' "${FN}"`
-        CONN_PEERS=`jq '.links.peers.count' "${FN}"`
+        # Grab the elements from the array
+        TS=${VALUE_ARRAY[0]}
+        CONN_ACTIVE=${VALUE_ARRAY[1]}
+        CONN_TOTAL=${VALUE_ARRAY[2]}
+        CONN_HC_RATE=${VALUE_ARRAY[3]}
+        CONN_CLIENTS=${VALUE_ARRAY[4]}
+        CONN_PEERS=${VALUE_ARRAY[5]}
 
-        RT_STREAMS=`jq '.routing.streams' "${FN}"`
-        RT_RX_BLOBS=`jq '.routing.blobs.rx.packets' "${FN}"`
-        RT_TX_BLOBS=`jq '.routing.blobs.tx.packets' "${FN}"`
+        RT_STREAMS=${VALUE_ARRAY[6]}
+        RT_RX_BLOBS=${VALUE_ARRAY[7]}
+        RT_TX_BLOBS=${VALUE_ARRAY[8]}
 
-        Q_DEPTH=`jq '.queue.depth' "${FN}"`
-        Q_MAX_DEPTH=`jq '.queue.maxDepth' "${FN}"`
-        Q_OP_COUNT=`jq '.queue.ops.count' "${FN}"`
-        Q_OP_RATE=`jq '.queue.ops.rate' "${FN}"`
-        Q_OP_RATE_EMA=`jq '.queue.ops.rateEma' "${FN}"`
+        Q_DEPTH=${VALUE_ARRAY[9]}
+        Q_MAX_DEPTH=${VALUE_ARRAY[10]}
+        Q_OP_COUNT=${VALUE_ARRAY[11]}
+        Q_OP_RATE=${VALUE_ARRAY[12]}
+        Q_OP_RATE_EMA=${VALUE_ARRAY[13]}
 }
 
 # Display our pretty table
@@ -608,6 +610,9 @@ function showTable()
                 echo "                     Timestamp       Uptime Actv Conns  Tot Conns    HC Rate    Clients      Peers    Streams   RX Blobs   TX Blobs    Q Depth      Q Max      Q Ops     Q Rate Q Rate EMA"
                 echo "------------------------------ ------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ----------"
         fi
+
+        # Make a human readable as-of timestamp
+        ASOF=`date -d@${TS}`
 
         printf "%30s %12s %10d %10d %10.2f %10d %10d %10d %10d %10d %10d %10d %10d %10.2f %10.2f\n" \
                 "${ASOF}" \
@@ -629,18 +634,15 @@ function showTable()
 
 # We'll go round and round here
 while [ true ]; do
-        # Get the timestamp from the status file
-        getTs
+        # Load values from the JSON file
+        loadVals
 
-        # Is it different from the last time we read it.  If not,
+        # Is the timestamp different from the last time we read it?  If not,
         # there's no need to print a new line in the table
         if [ "${TS}" != "${LAST_TS}" ]; then
                 LAST_TS="${TS}"
 
-                # Get the values
-                loadVals
-
-                # show the table (actually just one line in the table)
+                # Show the table (actually just one line in the table)
                 showTable
         fi
 

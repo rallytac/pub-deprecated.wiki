@@ -440,8 +440,8 @@ This is an array of peer objects, each describing an individual peer in the mesh
 ## Monitoring
 Every organization has policies that dictate how services such as Rallypoints should be monitored.  We've tried to be as flexible as possible to allow for that.  And will provide examples for different environments as they come to light.
 
-### Bash script for period status display
-Here's a scripot we developed for a Rallypoint mesh residing in Amazon Web Services.  Feel free to use it in your environment.
+### Bash script for periodic status display
+Here's a script we developed for a Rallypoint mesh residing in Amazon Web Services.  Feel free to use it in your environment.
 
 ```shell
 #!/bin/bash

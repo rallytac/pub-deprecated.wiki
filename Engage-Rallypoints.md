@@ -562,13 +562,6 @@ UPDATE_CHECK_SECS=10
 SHOW_TABLE_HEADER=1
 LAST_TS=""
 
-
-# This function just gets the timestamp in the status file
-function getTs()
-{
-        TS=`jq '.ts' "${FN}"`
-}
-
 # Load our values
 function loadVals()
 {
@@ -576,7 +569,7 @@ function loadVals()
         UPTIME=`ps axo etime,%cpu,%mem,cmd | grep 'rallypointd -id' | grep -v grep | awk '{split($0,a); print a[1];}'`
 
         # Parse our JSON into an array of strings
-       VALUE_ARRAY=(`jq '.ts,.connections.active,.connections.total,.healthChecks.rate,.links.clients.count,.links.peers.count,.routing.streams,.routing.blobs.rx.packets,.routing.blobs.tx.packets,.queue.depth,.queue.maxDepth,.queue.ops.count,.queue.ops.rate,.queue.ops.rateEma' "${FN}"`)
+        VALUE_ARRAY=(`jq '.ts,.connections.active,.connections.total,.healthChecks.rate,.links.clients.count,.links.peers.count,.routing.streams,.routing.blobs.rx.packets,.routing.blobs.tx.packets,.queue.depth,.queue.maxDepth,.queue.ops.count,.queue.ops.rate,.queue.ops.rateEma' "${FN}"`)
 
         # Grab the elements from the array
         TS=${VALUE_ARRAY[0]}

@@ -436,3 +436,256 @@ This is an array of peer objects, each describing an individual peer in the mesh
 * **host/port** is the peer's TCP port to connect to and must match the *listenPort* in that peer's configuration.
 
 * **certificate** allows you to specify a particular X.509 certificate and private key for this peer - i.e. not use the default.
+
+## Monitoring
+Every organization has policies that dictate how services such as Rallypoints should be monitored.  We've tried to be as flexible as possible to allow for that.  And will provide examples for different environments as they come to light.
+
+### Bash script for period status display
+Here's a scripot we developed for a Rallypoint mesh residing in Amazon Web Services.  Feel free to use it in your environment.
+
+```shell
+#!/bin/bash
+
+#-------------------------------------------------------------------------
+# Rallypoint Status Display
+# Copyright (c) 2020 Rally Tactical Systems, Inc.
+#
+# This script periodically reads a status file produced by a Rallypoint
+# and displays useful statistics.  We're making use of JQ in this
+# script so if you don't already have JQ, install it.
+#
+# This script has been tested on RedHat-style distros and works quite
+# well, your mileage may vary (slight) on other distros.  Feel free
+# to modify accordingly.
+#
+# In fact, this script was developed for RTS' internal use for a Rallypoint
+# mesh hosted in Amazon Web Services.  So there's a little bias toward AWS
+# here.  Mostly, though, this script should work on most Linux distros.
+#
+# Here's an example of a JSON status file.  We will be using some of the
+# elements from it in our script.
+#
+#{
+#  "connections": {
+#    "active": 49,                              <-- Number of active network connections
+#    "total": 574                               <-- Total network connections for the lifetime of the process
+#  },
+#  "healthChecks": {
+#    "count": 10823,                            <--- Number of healthcheck connections we've had from the load balancer
+#    "rate": 0.834,                             <--- Instantaneous rate of health check connections per second
+#    "rateEma": 1.353                           <--- Exponential moving average of the rate of health check connections
+#  },
+#  "id": "i-07ff7082e6969e259",                 <--- The ID of the Rallypoint
+#  "links": {
+#    "clients": {
+#      "count": 48                              <--- Number of active client connections
+#    },
+#    "peers": {
+#      "configuredConnectedCount": 1,           <--- Number of peer (mesh) connections the RP has connected that were statically configured
+#      "configuredCount": 1,                    <--- Number of peer (mesh) connections the RP is statically configured for
+#      "count": 1,                              <--- Number of active peer (mesh) connections
+#      "leafConnectedCount": 0,                 <--- Number of connected leaf RP nodes
+#      "list": [                                <--
+#        {
+#          "address": "172.31.11.22:7443",      <--- Address of a peer
+#          "id": "i-0aaa5cefaa5cbd870",         <--- ID of a peer
+#          "state": 2,                          <--- Connection state of the peer (inbound/outbound/connected/disconnmected/pending/etc)
+#          "type": 1                            <--- Connection type of the peer (static/dynamic))
+#        }
+#      ]
+#    }
+#  },
+#  "queue": {
+#    "avgExecNanos": 0,                         <--- Average operation execution time in nanoseconds
+#    "depth": 0,                                <--- Number of operations pending in the queue (should be 0 or close to it)
+#    "maxDepth": 172,                           <--- Maximum number of operations that backed up in the queue duering the process' lifetime
+#    "maxExecNanos": 0,                         <--- Maximum operation execution time in nanoseconds
+#    "minExecNanos": 0,                         <--- Minimum operation execution time in nanoseconds (should always be 0)
+#    "ops": {
+#      "count": 168145,                         <--- Number of operations processed during the process' lifetime
+#      "rate": 38.867,                          <--- Instantaneous rate of operations per second
+#      "rateEma": 5.035                         <--- Exponential moving average of rate of operations per second
+#    },
+#    "spuriousWakeups": 16243,                  <--- Number of times the queue woke up with no work to do
+#    "wakeUps": 155164                          <--- Total number of times the queue woke up
+#  },
+#  "routing": {
+#    "blobs": {
+#      "rx": {
+#        "bytes": 41455816,                     <--- Incoming bytes of routed streamed data
+#        "packets": 123354                      <--- Incoming packets of routed streamed data
+#      },
+#      "tx": {
+#        "bytes": 1252696896,                   <--- Outgoing bytes of routed streamed data
+#        "packets": 3815596                     <--- Outgoing packets of routed streamed data
+#      }
+#    },
+#    "streams": 7                               <--- Number of streams/groups registered for routing
+#  },
+#  "rx": {
+#    "bytes": 43615050,                         <--- Overall incoming bytes of data (routed and otherwise)
+#    "packets": 139700,                         <--- Overall incoming packets of data (routed and otherwise)
+#    "rate": 59306.667,                         <--- Overall RX byte rate/second
+#    "rateEma": 3011.565                        <--- Exponential moving average of overall RX byte rate/second
+#  },
+#  "ts": 1584653616,
+#  "tx": {
+#    "bytes": 1256490445,                       <--- Overall outgoing bytes of data (routed and otherwise)
+#    "packets": 3831874,                        <--- Overall outgoing packets of data (routed and otherwise)
+#    "rate": 2679872,                           <--- Overall TX byte rate/second
+#    "rateEma": 65829.295                       <--- Exponential moving average of overall TX byte rate/second
+#  }
+#}   
+#-------------------------------------------------------------------------   
+
+
+# This script is running on Amazon Web Services, for we use this magic little curl
+# call to retrieve this instance's ID.  This same instance ID is used by the Rallypoint
+# to identify itself in our mesh.  For you environment, your Rallypoint ID may be something
+# else - like a Kubernetes cluster instance ID, a host name, an IP address, or
+# some other uniquie identifier
+RP_ID=`curl -s http://169.254.169.254/latest/meta-data/instance-id`
+if [ "${RP_ID}" == "" ]; then
+        echo "ERROR: Cannot determine Rallypoint instance ID"
+        exit 1
+fi
+
+# Our Rallypoint periodically writes it's status to the /tmp directory into a JSON
+# file named with the instance ID followed by "_status.json".  The default is
+# 30 seconds but your configuration may be different.
+FN="/tmp/${RP_ID}_status.json"
+
+# We will check the JSON file every so often for changes
+UPDATE_CHECK_SECS=10
+
+# Just some internal variables
+SHOW_TABLE_HEADER=1
+LAST_TS=""
+
+
+# This function just gets the timestamp in the status file
+function getTs()
+{
+        TS=`jq '.ts' "${FN}"`
+}
+
+# Load our values
+function loadVals()
+{
+        # Determine how long the process has been running
+        UPTIME=`ps axo etime,%cpu,%mem,cmd | grep 'rallypointd -id' | grep -v grep | awk '{split($0,a); print a[1];}'`
+
+        # These come from the status file
+        ASOF=`date -d@${TS}`
+
+        CONN_ACTIVE=`jq '.connections.active' "${FN}"` 
+        CONN_TOTAL=`jq '.connections.total' "${FN}"`
+        CONN_HC_RATE=`jq '.healthChecks.rate' "${FN}"`
+        CONN_CLIENTS=`jq '.links.clients.count' "${FN}"`
+        CONN_PEERS=`jq '.links.peers.count' "${FN}"`
+
+        RT_STREAMS=`jq '.routing.streams' "${FN}"`
+        RT_RX_BLOBS=`jq '.routing.blobs.rx.packets' "${FN}"`
+        RT_TX_BLOBS=`jq '.routing.blobs.tx.packets' "${FN}"`
+
+        Q_DEPTH=`jq '.queue.depth' "${FN}"`
+        Q_MAX_DEPTH=`jq '.queue.maxDepth' "${FN}"`
+        Q_OP_COUNT=`jq '.queue.ops.count' "${FN}"`
+        Q_OP_RATE=`jq '.queue.ops.rate' "${FN}"`
+        Q_OP_RATE_EMA=`jq '.queue.ops.rateEma' "${FN}"`
+}
+
+# Display our pretty table
+function showTable()
+{
+        # Only show the table header the first time this function is called
+        if [ "${SHOW_TABLE_HEADER}" == "1" ]; then
+                SHOW_TABLE_HEADER=0
+                echo "Rallypoint Status Display for node ${RP_ID}"
+                echo "Copyright (c) 2020 Rally Tactical Systems, Inc."
+
+                echo "------------------------------ ------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ----------"
+                echo "                     Timestamp       Uptime Actv Conns  Tot Conns    HC Rate    Clients      Peers    Streams   RX Blobs   TX Blobs    Q Depth      Q Max      Q Ops     Q Rate Q Rate EMA"
+                echo "------------------------------ ------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ----------"
+        fi
+
+        printf "%30s %12s %10d %10d %10.2f %10d %10d %10d %10d %10d %10d %10d %10d %10.2f %10.2f\n" \
+                "${ASOF}" \
+                "${UPTIME}" \
+                "${CONN_ACTIVE}" \
+                "${CONN_TOTAL}" \
+                "${CONN_HC_RATE}" \
+                "${CONN_CLIENTS}" \
+                "${CONN_PEERS}" \
+                "${RT_STREAMS}" \
+                "${RT_RX_BLOBS}" \
+                "${RT_TX_BLOBS}" \
+                "${Q_DEPTH}" \
+                "${Q_MAX_DEPTH}" \
+                "${Q_OP_COUNT}" \
+                "${Q_OP_RATE}" \
+                "${Q_OP_RATE_EMA}"
+}
+
+# We'll go round and round here
+while [ true ]; do
+        # Get the timestamp from the status file
+        getTs
+
+        # Is it different from the last time we read it.  If not,
+        # there's no need to print a new line in the table
+        if [ "${TS}" != "${LAST_TS}" ]; then
+                LAST_TS="${TS}"
+
+                # Get the values
+                loadVals
+
+                # show the table (actually just one line in the table)
+                showTable
+        fi
+
+        # Go to sleep for a little while
+        sleep ${UPDATE_CHECK_SECS}
+done
+```
+
+Example output from this script looks as follows (in this case Engage clients we connecting disconnecting frequently and only two peers were configured in the mesh):
+
+```shell
+$ /mnt/efs/shared/rallypointd/rpstatus.sh
+
+Rallypoint Status Display for node i-07ff7082e6969e259
+Copyright (c) 2020 Rally Tactical Systems, Inc.
+------------------------------ ------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ----------
+                     Timestamp       Uptime Actv Conns  Tot Conns    HC Rate    Clients      Peers    Streams   RX Blobs   TX Blobs    Q Depth      Q Max      Q Ops     Q Rate Q Rate EMA
+------------------------------ ------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ---------- ----------
+  Fri Mar 20 02:15:13 UTC 2020     08:08:58         40       1921       0.93         39          1          5     691490   26112909          0        172     847366      73.10       6.91
+  Fri Mar 20 02:15:43 UTC 2020     08:09:18         46       1927       0.80         45          1          5     693859   26214356          0        172     849964      86.60       6.91
+  Fri Mar 20 02:16:13 UTC 2020     08:09:49          2       1934       0.90          1          1          5     695355   26285940          0        172     851725      58.70       6.91
+  Fri Mar 20 02:16:43 UTC 2020     08:10:19         11       1943       0.97         10          1          5     695834   26288993          0        172     852348      20.77       6.92
+  Fri Mar 20 02:17:13 UTC 2020     08:10:49         16       1948       0.60         15          1          5     696703   26299841          0        172     853350      33.40       6.92
+  Fri Mar 20 02:17:43 UTC 2020     08:11:19         21       1953       0.97         20          1          5     697811   26318936          0        172     854607      41.90       6.92
+  Fri Mar 20 02:18:13 UTC 2020     08:11:49         28       1960       0.97         27          1          5     699118   26350193          0        172     856093      49.53       6.92
+  Fri Mar 20 02:18:43 UTC 2020     08:12:19         38       1970       0.67         37          1          5     700926   26409198          0        172     858123      67.67       6.93
+  Fri Mar 20 02:19:13 UTC 2020     08:12:49         46       1978       1.03         45          1          5     703316   26507774          0        172     860747      87.47       6.93
+  Fri Mar 20 02:19:43 UTC 2020     08:13:19          3       1985       0.83          2          1          5     704682   26573009          0        172     862369      54.07       6.94
+  Fri Mar 20 02:20:13 UTC 2020     08:13:49         12       1994       0.93         11          1          5     705205   26576656          0        172     863034      22.17       6.94
+  Fri Mar 20 02:20:43 UTC 2020     08:14:19         21       2003       0.77         20          1          5     706156   26591777          0        172     864154      37.33       6.94
+  Fri Mar 20 02:21:14 UTC 2020     08:14:49         28       2010       0.80         27          1          5     707295   26618490          1        172     865472      43.93       6.94
+  Fri Mar 20 02:21:45 UTC 2020     08:15:19         36       2018       1.03         35          1          5     708779   26663941          0        172     867168      56.53       6.95
+  Fri Mar 20 02:22:15 UTC 2020     08:15:49         40       2022       0.73         39          1          5     710849   26739301          0        172     869438      75.67       6.95
+  Fri Mar 20 02:22:45 UTC 2020     08:16:19         45       2027       0.87         44          1          5     713398   26844522          0        172     872205      92.23       6.95
+  Fri Mar 20 02:23:15 UTC 2020     08:16:49          3       2036       0.83          2          1          5     714856   26912651          0        172     873919      57.13       6.96
+  Fri Mar 20 02:23:45 UTC 2020     08:17:19          8       2041       0.93          7          1          5     715374   26915291          0        172     874548      20.97       6.96
+  Fri Mar 20 02:24:15 UTC 2020     08:17:49         15       2048       0.87         14          1          5     716251   26925560          0        172     875570      34.07       6.96
+  Fri Mar 20 02:24:45 UTC 2020     08:18:20         23       2056       0.83         22          1          5     717385   26946167          0        172     876875      43.50       6.96
+  Fri Mar 20 02:25:15 UTC 2020     08:18:50         33       2066       1.00         32          1          5     718847   26984451          0        172     878544      55.63       6.97
+  Fri Mar 20 02:25:45 UTC 2020     08:19:20         39       2072       0.87         38          1          5     720672   27048113          0        172     880577      67.77       6.97
+  Fri Mar 20 02:26:15 UTC 2020     08:19:50         46       2079       0.77         45          1          5     723055   27146906          0        172     883192      87.17       6.98
+  Fri Mar 20 02:26:45 UTC 2020     08:20:20          2       2084       1.00          1          1          5     724372   27208731          0        172     884746      51.80       6.98
+  Fri Mar 20 02:27:15 UTC 2020     08:20:50         10       2092       0.93          9          1          5     724956   27212535          0        172     885465      23.97       6.98
+  Fri Mar 20 02:27:45 UTC 2020     08:21:20         18       2100       0.90         17          1          5     725827   27224674          0        172     886493      34.27       6.99
+  Fri Mar 20 02:28:16 UTC 2020     08:21:50         25       2107       0.87         24          1          5     727009   27249273          0        172     887845      45.07       6.99
+  Fri Mar 20 02:28:46 UTC 2020     08:22:20         32       2114       0.97         31          1          5     728467   27291089          0        172     889499      55.13       7.00
+  Fri Mar 20 02:29:16 UTC 2020     08:22:50         38       2120       0.93         37          1          5     730261   27353807          0        172     891498      66.63       7.01
+````

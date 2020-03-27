@@ -75,4 +75,6 @@ Here's a screenshot of two SSH terminal windows - one for each Rallypoint.  Both
 |Clients|Number of active client connections.|
 |Peer|Number of active peer connections (connections to other Rallypoints in the mesh).|
 
+>NOTE: You may need to open the image in a new tab or window in your browser to actually see the detail.
+
 ![image](cs-aws-load-test-01.png)

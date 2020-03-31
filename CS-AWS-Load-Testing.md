@@ -160,7 +160,7 @@ if [ "${1}" == "run" ]; then
                         CHANS=4
                 elif [ ${RND} -lt 91 ]; then            # 10% on 8-channel missions
                         CHANS=8
-                elif [ ${RND} -lt 96 ]; then            # 5% opn 16-channel missions
+                elif [ ${RND} -lt 96 ]; then            # 5% on 16-channel missions
                         CHANS=16
                else                                     # 5% on 32-channel missions
                         CHANS=32

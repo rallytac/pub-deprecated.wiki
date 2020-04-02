@@ -212,21 +212,21 @@ As described in other wiki articles, engage-cmd has a (rather primitive) scripti
 
 So, let's dive into the script we used.
 
-First off, engage-cmd declares some global variables that the script can reference for it purposes.  In the ***lt*** script, we care about how many channels we have so that we know how many to create, how many to join, what to transmit on, and so on.  These globals have names that start with "***@MISSION_***.
+First off, engage-cmd declares some global variables that the script can reference for it's purposes.  In the ***lt*** script, we care about how many channels we have so that we know how many to create, how many to join, what to transmit on, and so on.  These globals have names that start with "***@MISSION_***.
 
 Starting out, we note that we want our user to be idle 75% of the time - the other 25% they'll be talking.  Then we setup some variables we'll be using later on.
 
-Once this is done, we create all the groups in our mission and process to join all those groups.  After this, we pause for between 1500 and 3500 milliseconds (note the "***r2000***" which indicates a random number between 0 and 2000) so that we stagger operations on the same machine across all the client instances.
+Once this is done, we create all the groups in our mission and proceed to join all of them.  After this, we pause for between 1500 and 3500 milliseconds (note the "***r2000***" which indicates a random number between 0 and 2000) so that we stagger operations on the same machine across all the client instances.
 
 Next, we get to our PTT loop.  In each iteration of the loop we first determine which of the available audio channels we're going to transmit on.  We do this by setting our ***channelIndex*** variable to a random number between 0 and the number of audio channels.  Then we offset that index by the number of mission control (i.e. non-audio) groups we have to get the actual position in our mission configuration of the audio group we want.
 
->Its very important here that the mission group list is structured suchg that all control groups come *BEFORE* the audio groups.  Fortunately, the mission generator in Engage guarantees this so we're safe.
+>Its very important here that the mission group list is structured such that all control groups come *BEFORE* the audio groups.  Fortunately, the mission generator in Engage guarantees this so we're safe.
 
 Now that we know which channel we *might* transmit on, we want to determine if we actually should.  We do this by setting a variable named ***txChance*** to a random number between 0 and 100.  We use the result of this to determine if we're going to transmit on this round by seeing if ***txChance*** is less than the ***IDLE_PERCENTAGE*** we set at the top of the script.  If it is indeed less, we skip this round for transmission.
 
-Assuming ***txChance*** is greater than or equal to ***IDLE_PERCENTAGE***; we're actually going to transmit.  So we simply increment a counter which we'll display later and instruct Engage to being transmitting on the ***channelIndex** channel.
+Assuming ***txChance*** is greater than or equal to ***IDLE_PERCENTAGE***; we're actually going to transmit.  So we simply increment a counter which we'll display later and instruct Engage to begin transmitting on the ***channelIndex** channel.
 
-Now, whether we transmitted in this round or skipped our turn, we'll stay in whatever state we're in for between 2 and 7 seconds (note the ***sleep 2000*** and ***sleep r5000*** instructions).  Then we'll stop transmitting.  (If we were transmitting, it will end.  If we weren't transmitting, Engage will just ignore the request to stop transmitting.)
+Now, whether we transmitted in this round or skipped our turn, we'll stay in whatever state we're in for between 2 and 7 seconds (note the ***sleep 2000*** followed by ***sleep r5000***).  Then we'll stop transmitting.  (If we were transmitting, it will end.  If we weren't transmitting, Engage will just ignore the request to stop transmitting.)
 
 Finally, we display a message (maybe we'll see if it we want to look at the logs), pause for between 10 and 15 seconds, and then go again.
 

@@ -19,11 +19,12 @@ usage: ecstool <file_name> [--pass:<passwordHexString>] <operation> ...
 	Operations:
 		list
 		add <id> <certificate_pem_file> [<private_key_pem_file>]
+		addp12 <id> <p12_or_pfx_file> [p12_export_password]
 		del <id>
 		show <id>
 ```
 
-As you can see from the help provided, the first parameter must always be the name of the certificate store file.  The "***--pass***" paramneter is an optional binary password represented as a string of hex digits.  For example, assuming our certificate store is named "***test.certstore***" and the password is "***ABC***" (which is represented in hex as "***404142***"), and we want to list the contents using the "***list***" operation; our command-line would be:
+As you can see from the help provided, the first parameter must always be the name of the certificate store file.  The "***--pass***" parameter is an optional binary password represented as a string of hex digits.  For example, assuming our certificate store is named "***test.certstore***" and the password is "***ABC***" (which is represented in hex as "***404142***"), and we want to list the contents using the "***list***" operation; our command-line would be:
 
 ```shell
 $ ecstool test.certstore --pass:404142 list
@@ -122,7 +123,6 @@ version...........: 1
 	rtsFactoryDefaultForClient  (CERTIFICATE  + PRIVATE KEY)
 ```
 
-
 To add another certificate, simply repeat the command line with a different identifier and different certificate and private key files.  For example, let's add the RTS CA certificate.  We don't have the private key for this certificate, so we'll just add the certificate.
 
 ```shell
@@ -159,6 +159,33 @@ version...........: 1
 2 CERTIFICATES
 	rtsFactoryDefaultForClient  (CERTIFICATE  + PRIVATE KEY)
 	rtsCertificateAuthority  (CERTIFICATE ONLY)
+```
+
+### Adding From PKCS12
+You can also add elements to the certificate store from a [PKCS12](https://en.wikipedia.org/wiki/PKCS_12) file archive.  Such archives typically have the extension "***.p12***" or "***.pfx***" and may contain multiple certificates and/or private keys.  These archives are also usually password proected with what's known as the "***export password***" assigned by the creator of the archive.
+
+Note the following caveats, though:
+>- Only the first certificate element in the archive will be imported.
+>
+>- If the first certificate does not have a private key associated with it; only the certificate will be imported.
+>
+>- You cannot import only a private key.  In order to import the private key from the archive, it must have a corresponding certificate.
+
+Let's say that instead of the "***rtsFactoryDefaultForClient***" certificate and it's private key being in two seperate files as in the earlier example; they were rather in a PKCS12 file named "***rtsFactoryDefaultForClient.p12***" which has an export password of "***12345***".  To import, your command-line would look as follows (using the "***addp12***" operation):
+```shell
+$ ecstool test.certstore addp12 rtsFactoryDefaultForClient rtsFactoryDefaultEngage.p12 12345
+---------------------------------------------------------------------------------
+Engage Certstore Tool version 1.124.8884 for darwin_x64
+Copyright (c) 2019 Rally Tactical Systems, Inc.
+Build time: Mar  3 2020 @ 20:32:00
+darwin_x64
+cpu:8
+mfd:256
+---------------------------------------------------------------------------------
+2020:03:03 20:32:07.551 [0x11998b5c0-                ] I/CertStore: Loading 'test.certstore'
+2020:03:03 20:32:07.592 [0x11998b5c0-                ] I/CertStore: Saving 'test.certstore'
+2020:03:03 20:32:07.627 [0x11998b5c0-                ] I/CertStore: Added/updated certificate 'rtsFactoryDefaultForClient'
+added/updated certificate for rtsFactoryDefaultForClient
 ```
 
 ## Deleting Contents

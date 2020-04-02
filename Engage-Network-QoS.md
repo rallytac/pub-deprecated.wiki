@@ -1,6 +1,6 @@
 # Engage and Network Quality Of Service
 
-The concept of application quality of service for covers a broad spectrum and can incorporate criteria such as network traffic prioritization, machine-level traffic prioritization, access control, user experience, responsiveness to outages, service-level agreements, and a variety of other areas.  This article will only cover the first two mentioned - network traffic prioritization and machine-level traffic prioritization.
+The concept of application quality of service VoIP covers a broad spectrum and can incorporate criteria such as network traffic prioritization, machine-level traffic prioritization, access control, user experience, responsiveness to outages, service-level agreements, and a variety of other areas.  This article will only cover the first two mentioned - network traffic prioritization and machine-level traffic prioritization.
 
 Most network folks have a pretty good grasp of prioritization of network traffic but, in case you'd like a refresher and dig a little deeper, take a look at the Wikpedia articles on [QoS](https://en.wikipedia.org/wiki/Quality_of_service) and [DSCP](https://en.wikipedia.org/wiki/Differentiated_services).
 
@@ -32,7 +32,7 @@ QoS or, more specifically, "transmit priority" is configured in a group's "txOpt
 ```
 
 ## Transmit Priorities
-Engage supports 4 transmit priorities it then maps to the QoS capabilities of the particular operating system platform and network transport. 
+Engage supports 4 transmit priorities which it maps to the QoS capabilities of the particular operating system platform and network transport. 
 
 |Value|Meaning|
 |-|-|
@@ -54,7 +54,7 @@ Linux systems (including Android) generally provide the finest level of control 
 |3|EF46|6|
 
 ### Mac OSX and iOS
-On BSD-style OSX and iOS platforms, Engage requests a network service level of the operating based on the provided Engage priority.  The operating system will decide, based on security provisions, what the resulting DSCP and service prioritization is.  Generally, though, the tabvle below holds true.
+On BSD-style OSX and iOS platforms, Engage requests a network service level of the operating based on the provided Engage priority.  The operating system will decide, based on security provisions, what the resulting DSCP and service prioritization is.  Generally, though, the table below holds true.
 
 |Engage Priority|DSCP|Network Service|
 |-|-|-|

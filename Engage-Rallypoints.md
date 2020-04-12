@@ -495,40 +495,28 @@ Here's an example
 
 ```javascript
 {
-   "certificate":{
-      "certificate":"@/mnt/cloudshared/rtsFactoryDefaultRpSrv.pem",
-      "key":"@/mnt/cloudshared/rtsFactoryDefaultRpSrv.key"
-   },
-
-   "peerTls":
-   {
-      "verifyPeers":true,
-      "allowSelfSignedCertificates":false,
-      "caCertificates": 
-      [
-         "@/mnt/cloudshared/certificates/rtsCA.pem"
-      ]
-   }
-
    "peers":[
       {
          "id": "cloudrp0001",
          "enabled":true,
-         "host": {
+         "host": 
+         {
             "address": "cloudrp0001.example.com",
             "port": 7443
          },
 
-         "certificate": {
-            "certificate":"@/mnt/cloudshared/someOtherCertificate.pem",
-            "key":"@/mnt/cloudshared/someOtherCertificate.key"
+         "certificate": 
+         {
+            "certificate":"@certstore://someOtherCert",
+            "key":"@certstore://someOtherCert"
          }
       },
 
       {
          "id": "cloudrp0002",
          "enabled":false,
-         "host": {
+         "host": 
+         {
             "address": "cloudrp0002.example.com",
             "port": 7443
          }
@@ -537,26 +525,12 @@ Here's an example
 }
 ```
 
-### certificate
-* **certificate** the default certificate to use if an individual peer connection does not have a certificate specified.
-
-* **key** the default certificate private key to use if an individual peer connection does not have a certificate private key specified
-
-### peerTls
-This section deals with TLS connections between the peers in the mesh.  Note that this is the default for the entire mesh and can be overridden in each Rallypoint's configuration in its *peerTls* section.
-
-* **verifyPeers** indicates whether the Rallypoint should ask for, and verify, a peer's X.509 certificate - ensuring mutual authentication as well as certificate-based message-signing.  It's a pretty good idea to enable this but, if you can't be bothered to authenticate peer, you can turn tbis off.
-
-* **allowSelfSignedCertificates** indicates whether the Rallypoint will accept certificates from peers that have been self-signed - i.e. not issued by a known certificate authority.  You should generally leave this disabled unless the certificates you're using on your peers have to be self-signed.
-
-* **caCertificates** is an array of CA certificates - in PEM format - that the Rallypoint will use to verify peer certificates.  As with other certificate setting, these strings can be the actual PEM text or references to files.
-
 ### peers
 This is an array of peer objects, each describing an individual peer in the mesh as follows:
 
 * **id** is the unique ID of the peer and should match the *id* field in the Rallypoint's configuration.
 
-* **enabled** indicates whether this peer is enabled - i.e. whether other Rallypoints should connect to it.  This element is useful if you want to disable connection to peer without removing the information from the mesh file.
+* **enabled** indicates whether this peer is enabled - i.e. whether other Rallypoints should connect to it.  This element is useful if you want to disable the connection to peer without removing the information from the mesh file.
 
 * **host/address** is the DNS name or IP address of the peer.
 

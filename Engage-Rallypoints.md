@@ -93,13 +93,19 @@ Here's an example:
 
 ```javascript
 {
+   "id":"demorp0001",            // The Rallypoint's instance identifier
    "ts":119790397,               // UTC UNIX timestamp (number of seconds 
                                  // since Jan 1, 1970) of when this report 
                                  // was produced
+   "uptime": 149663,             // Number of milliseconds the process has been
+                                 // up
+   "systemCpuLoad":4.86,         // Percentage CPU load of the machine instance 
+                                 // hosting the Rallypoint
 
    "connections":
    {      
       "active":1,                // Number of active client connections
+      "denied":0,                // Number of connection request denied
       "total":3                  // Total process lifetime count client 
                                  // connections*
    },
@@ -116,14 +122,37 @@ Here's an example:
 
    "peers":
    {
-      "count":0                  // Number of connected Rallypoint 
-                                 // peers (inbound and outbound)
+      "configuredConnectedCount":0,    // Number of configured peer 
+                                       // connections that are connected
+      "configuredCount":0,             // Number of configured peer connections
+      "count":0                        // Number of connected Rallypoint 
+                                       // peers (inbound and outbound)
+      "leafConnectedCount":0,          // Number of peers that are inbound leaf
+                                       // peer nodes
+      "list":[]                        // List of peers
    },
 
    "queue":
    {
-      "depth":0,                 // Number of operations in the 
-                                 // backlog
+      "avgExecNanos":60567,               // Average number of nanoseconds a queue 
+                                          // operation takes to execute
+      "maxExecNanos":7733634,             // Longest number of nanoseconds a queue
+                                          // operation took to execute
+      "minExecNanos":0,                   // Least number of nanoseconds a queue
+                                          // operation took to execute
+      "lowPriorityQueueDepth":0,          // Current number of operations waiting in the 
+                                          // low priority queue
+      "lowPriorityQueueMaxDepth":0        // Maximum number of operations in the low-
+                                          // priority queue
+      "lowPriorityQueueFailures":0,       // Number of operations denied entrance to
+                                          // the low-priority queue due to load
+      "normalPriorityQueueDepth":0,       // Current number of operations waiting in the 
+                                          // normal-priority queue
+      "normalPriorityQueueMaxDepth":1,    // Maximum number of operations in the normal-
+                                          // priority queue
+      "normalPriorityQueueFailures":0,    // Number of operations denied entrance to
+                                          // the normal-priority queue due to load
+
       "ops":
       {
          "count":3360,           // Total number of process 
@@ -153,6 +182,9 @@ Here's an example:
             "packets":3116       // Number of transmitted blob packets
          }
       },
+      "paths":28,                // Number of potential uni-directional 
+                                 // media stream pathways defined by the 
+                                 // routing table
       "streams":5                // Number of registered streams
    },
 
@@ -172,13 +204,21 @@ Here's an example:
       "rate":106643.2,           // Transmitted bytes per second
       "rateEma":9397.57          // Exponential moving average of
                                  // transmitted bytes per second
+   },
+
+   "throughput":
+   {
+      "rate":0,                  // Active network I/O throughput
+                                 // in bits per second
+      "rateEma":0                // Exponential moving average of
+                                 // network I/O through (bps)
    }
 }
 ```
 
-By far, the most important element in the report that indicates performance and, therefore, user experience is the **queue/depth** value.  Values greater than zero for a prolonged period of time indicate that the Rallypoint is falling behind in processing packets - resulting in degraded audio quality and high latencies.  This could be due to CPU pressure, memory overload, or simply I/O backup.  This can be addressed by scaling up the performance of the machine/VM hosting the Rallypoint or by bringing on additional Rallypoints if you are operating a meshed Rallypoint cloud.
+By far, the most important element in the report that indicates performance and, therefore, user experience is the **queue/normalPriorityQueueDepth** value.  Values greater than zero for a prolonged period of time indicate that the Rallypoint is falling behind in processing packets - resulting in degraded audio quality and high latencies.  This could be due to CPU pressure, memory overload, or simply I/O backup.  This can be addressed by scaling up the performance of the machine/VM hosting the Rallypoint or by bringing additional Rallypoints online if you are operating a meshed Rallypoint cloud.
 
-As a matter of interest, though, is the **queue/rate** element.  This indicates how the number operations per second the Rallypoint is carrying out.  (An "operation" being something like routing a packet, handling a request from a client, and so on.)  On a reasonably powerful server-class machine, the Rallypoint comfortably processes in excess of 500,000 operations per second through its queue.  So the example of 145.0 per second in the above JSON means that this particular Rallypoint is basically doing nothing :).
+As a matter of interest, though, is the **queue/ops/rate** element.  This indicates how the number operations per second the Rallypoint is carrying out.  (An "operation" being something like routing a packet, handling a request from a client, and so on.)  On a reasonably powerful server-class machine, the Rallypoint comfortably processes in excess of 500,000 operations per second through its queue.  So the example of 145.0 per second in the above JSON means that this particular Rallypoint is basically doing nothing :).
 
 # Configuration
 
@@ -197,14 +237,50 @@ Here's an example:
    "allowMulticastForwarding":false,
    "ioPools":-1,
    "allowPeerForwarding":false,
-   "meshConfigurationFileName": "/etc/rallypointd/myCloudMesh.json",
+   
+   "certStoreFileName":"/etc/rallypointd/rallypointd.certstore",
+   "certStorePasswordHex":"",
+
+   "peeringConfigurationFileName": "",
+   "peeringConfigurationFileCommand":"",
+   "peeringConfigurationFileCheckSecs":30,
+
+   "limits":
+   {
+      "maxClients":0,
+      "maxPeers":0,
+      "maxMulticastReflectors":0,
+      "maxRegisteredStreams":0,
+      "maxStreamPaths":0,
+      "maxRxPacketsPerSec":0,
+      "maxTxPacketsPerSec":0,
+      "maxRxBytesPerSec":0,
+      "maxTxBytesPerSec":0,
+      "maxQOpsPerSec":0
+   },
 ​
    "statusReport":
    {
-      "fileName":"/var/log/rallypointStatus.json",
-      "intervalSecs":30
+      "enabled":true,
+      "fileName":"/tmp/${id}_status.json",
+      "intervalSecs":30,
+      "includeLinks":true,
+      "includePeerLinkDetails":true,
+      "includeClientLinkDetails":false
    },
    ​
+   "linkGraph":
+   {
+      "enabled":true,
+      "fileName":"/tmp/${id}_links.dot",
+      "minRefreshSecs":5,
+      "includeDigraphEnclosure":true,
+      "includeClients":false,
+      "coreRpStyling":"[shape=hexagon color=firebrick style=filled]",
+      "leafRpStyling":"[shape=box color=gray style=filled]",
+      "clientStyling":"[dir=none]"
+   },        
+
    "externalHealthCheckResponder":
    {
       "listenPort":0,
@@ -213,29 +289,31 @@ Here's an example:
         
    "certificate":
    {
-      "certificate":"@/etc/rallypointd/rtsFactoryDefaultRpSrv.pem",
-      "key":"@/etc/rallypointd/rtsFactoryDefaultRpSrv.key"
+      "certificate":"@certstore://rtsFactoryDefaultRpSrv",
+      "key":"@certstore://rtsFactoryDefaultRpSrv"
    },
 ​
-   "clientTls":
+   "tls":
    {
       "verifyPeers":true,
       "allowSelfSignedCertificates":false,
-      "caCertificates": 
+      "caCertificates":
       [
-         "@/etc/rallypointd/certificates/rtsCA.pem"
+         "@certstore://rtsCA"
       ]
    },
-​
-   "peerTls":
+
+   "txOptions":
    {
-      "verifyPeers":true,
-      "allowSelfSignedCertificates":false,
-      "caCertificates": 
-      [
-         "@/etc/rallypointd/certificates/rtsCA.pem"
-      ]
-   }
+      "priority":4,
+      "ttl":128
+   },
+
+   "multicastTxOptions":
+   {
+      "priority":4,
+      "ttl":1
+   }   
 }
 ```
 
@@ -244,13 +322,13 @@ Let's go through these in detail...
 ## root
 The root of the configuration has a number of elements that key to the operation of the Rallypoint.  
 
-* **id** is a uniquie string that you assign that identifies this instance of the Rallypoint.  Its very important that this string be unique because it has meaning in situation where multiple Rallypoints are meshed together.  In fact, if you leave this element blank, the Rallypoint will generate a value automatically.  But that won't work terribly well for meshing so we recommend you always set this value.
+* **id** is a uniquie string  you assign that identifies this instance of the Rallypoint.  Its very important that this string be unique because it has meaning in situation where multiple Rallypoints are meshed together.  In fact, if you leave this element blank, the Rallypoint will generate a value automatically.  But that won't work terribly well for meshing so we recommend you always set this value The computer's host name works well here or, in the situations like Docker containers or cloud instances, the ID assigned by the container/cloud system.
 
 * **listenPort** is the TCP port that the Rallypoint listens on for TLS connections from Engage clients and other Rallypoints.  As described earlier, this port runs TLS so make sure that firewalls and such allow inbound connections to this port for TLS - and TLS only!  The default is *7443* but you can assign any valid TCP port.
 
 * **interfaceName** is the name of the operating system network interface card (NIC) used by the *listenPort*.  If you don't assign a name, the Rallypoint will bind on all NICs for the *listenPort*.
 
-* **multicastInterfaceName** is the name of the NIC used for receiving and sending multicast UDP traffic.  This can be the same as *interfaceName* or different if you want to forward onto a backbone via another interface.
+* **multicastInterfaceName** is the name of the NIC used for receiving and sending multicast UDP traffic.  This can be the same as *interfaceName* or different if you want to forward onto a backbone via another interface.  Due to security concerns, you *must* set the multicast interface name.  If you leave it blank, multicast forwarding will be disabled.
 
 * **allowMulticastForwarding** indicates whether forwarding of traffic to multicast is allowed.  The default is *false*.  If enabled, endpoints that register streams containing multicast addressing information will cause te Rallypoint to automatically forward traffic.  No other local configuration is required.  Also note that when forward unicast TLS traffic to multicast, the TLS security envelope (the "*TRANSEC*") is removed and only the contents of the TLS payload is forwarded.  You should ensure that the Engage groups your clients are using are encrypted (known as the "*COMSEC*") to prevent unauthorized access to that traffic.  THhat said, if you are setting up multicast forwarding so that group traffic is relayed to third-party entities (such as LMR gateways) that do not support encryption, your Engage groups will have to be unencrypted.
 
@@ -258,14 +336,51 @@ The root of the configuration has a number of elements that key to the operation
 
 * **allowPeerForwarding** indicates whether unicast traffic received from Rallypoint peers in a mesh should be forwarded to other Rallypoints.  **This is an experimental feature at this time and should be left disabled unless you're fully aware of the implications of nasty things such as packet loops being created on your network.**
 
-* **meshConfigurationFileName** is the name of the file where the Rallypoint should load details about the mesh of which it forms a part.  If there is no mesh, then you can leave this element blank. (More on this later.)
+* **certStoreFileName** is the path to the certificate store to be used.  See [Engage Security](Engage-Security.md) for more information.
+* **certStorePasswordHex** is the hex representating of the password/passphrase protecting the certificate store. See [Engage Security](Engage-Security.md) for more information.
+
+* **peeringConfigurationFileName** is the name of the file where the Rallypoint should load details about the mesh of which it forms a part.  If there is no mesh, then you can leave this element blank. (More on this later.)
+
+* **peeringConfigurationFileCommand** is an operating system command to run instead of polling the file named by **peeringConfigurationFileName**.  Its important that this command must send its output to STDOUT and is JSON formatted as per the mesh configuration file.  Also, this command must execute and complete as quickly as possible (less than 30 seconds) or the Rallypoint will attempt to terminate that process.
+
+>**IMPORTANT** : **peeringConfigurationFileName** and **peeringConfigurationFileCommand** are mutually exclusive.  If you set values for both elements, the Rallypoint will fail to configure and abort operation.
+
+* ***peeringConfigurationFileCheckSecs*** is the interval (in seconds) that the Rallypoint will check the file defined by **peeringConfigurationFileName** for changes or, if ***peeringConfigurationFileCommand*** is defined, the interval at which to run the command.
+
+## limits
+This object defines boundaries and limits for optimal operation as well as provide a means for the Rallypoint to report metrics to monitoring systems.
+
+* **maxClients** sets the maximum number of client connections allowed.  Set to 0 to disable.
+* **maxPeers** sets the maximum number of peer connections allowed.  Set to 0 to disable.
+* **maxMulticastReflectors** sets the maximum number of multicast reflectors allowed.  Set to 0 to disable.
+* **maxRegisteredStreams** sets the maximum number of streams that may be registered.  Set to 0 to disable.
+* **maxStreamPaths** sets the maximum number of stream pathways that may exist.  Set to 0 to disable.
+* **maxRxPacketsPerSec** sets the maximum number of received packets per second allowed.  Set to 0 to disable.
+* **maxTxPacketsPerSec** sets the maximum number of transmitted packets per second allowed.  Set to 0 to disable.
+* **maxRxBytesPerSec** sets the maximum number of received bytes per second allowed.  Set to 0 to disable.
+* **maxTxBytesPerSec** sets the maximum number of transmitted bytes per second allowed.  Set to 0 to disable.
+* **maxQOpsPerSec** sets the maximum number of queue operations per second allowed.  Set to 0 to disable.
 
 ## statusReport
 This object contains details about the status report generation as described earlier.
 
-* **fileName** is the full path name of the JSON file where the status report should be written.  If you leave this element blank, no status report will be produced.
-
+* **enabled** set to true to enable - default is false.
+* **fileName** is the full path name of the JSON file where the status report should be written.  If you leave this element blank, no status report will be produced.  Include "***${id}***" to have the Rallypoint ID inserted into the name.
 * **intervalSecs** is the interval (in seconds) at which the status report should be produced.  While you can set this as low as 1 second, we recommend lower than 5 seconds. 30 seconds is generally a reasonable value.
+* **includeLinks** indicates whether link information is to be included - default is false.
+* **includePeerLinkDetails** set to true to include details about peer links if **includeLinks** is true - default is false.
+* **includeClientLinkDetails** set to true to include details about client links if **includeLinks** is true - default is false.
+
+## linkGraph
+Contains details for creation of a [Graphviz](https://www.graphviz.org/) file with a graphical representation of links.
+* **enabled** set to true to enable - default is false.
+* **fileName** is the full path name of the Graphiviz file to be written.  If you leave this element blank, no file will be produced.  Include "***${id}***" to have the Rallypoint ID inserted into the name.
+* **minRefreshSecs** is the minimum time (in seconds) between updates to the file.
+* **includeDigraphEnclosure** set to true to surround the output in a "***strict digraph***" enclosure - default is true.
+* **includeClients** set to true to include client links - default is false.
+* **coreRpStyling** Graphiviz styling to be use to represent a core Rallypoint node.
+* **leafRpStyling** Graphiviz styling to be use to represent a leaf Rallypoint node.
+* **clientStyling** Graphiviz styling to be use to represent a client node.
 
 ## externalHealthCheckResponder
 Contains information for external health checker interoperability.  "Health checkers" are generally network entities such as load balancers and network management systems that monitor the Rallypoint to determine their health and availability.  In the most setups, though, health checkers do simple things like open a TCP connection to the process to verify that it's operational.  And they generally close that connection right away.
@@ -277,21 +392,33 @@ Contains information for external health checker interoperability.  "Health chec
 ## certificate
 Security is fundamental to Rallypoints, and that security is ensured largely thanks X.509 certificates.  The certificate (and associated key) in this section are vital to the operation of the Rallypoint.
 
-* **certificate** is the PEM content of the X.509 certificate to be used.  If the value if this element starts with '@', the Rallypoint will, instead, read the PEM contents from the file path following the '@' sign.
+* **certificate** is the PEM content of the X.509 certificate to be used.  If the value if this element starts with '@' followed by a file name, the Rallypoint will, instead, read the PEM contents from the file path following the '@' sign.  If the content starts with "@certstore://", the Rallypoint will load the content from the certificate store element by that name.
 
 * **key** is much the same as the PEM content of the X.509 certificate but, in this case, the private key associated with the certificate.  The same logic with the '@' sign applies.
 
-## clientTls
-Further to security, this section deals with TLS connections with Engage clients.
+## tls
+Further to security, this section deals with TLS connections with entities such as clients as Rallypoint peers.
 
-* **verifyPeers** indicates whether the Rallypoint should ask for, and verify, a client's X.509 certificate - ensuring mutual authentication as well as certificate-based message-signing.  It's a pretty good idea to enable this but, if you can't be bothered to authenticate clients, you can turn tbis off.
+* **verifyPeers** indicates whether the Rallypoint should ask for, and verify, the far-end's X.509 certificate - ensuring mutual authentication as well as certificate-based message-signing.  It's a REALLY good idea to enable this.
 
-* **allowSelfSignedCertificates** indicates whether the Rallypoint will accept certificates from clients that have been self-signed - i.e. not issued by a known certificate authority.  You should generally leave this disabled unless the certificates you're using on your clients have to be self-signed.
+* **allowSelfSignedCertificates** indicates whether the Rallypoint will accept certificates from entities that have been self-signed - i.e. not issued by a known certificate authority.  You should generally leave this disabled.
 
-* **caCertificates** is an array of CA certificates - in PEM format - that the Rallypoint will use to verify client certificates.  As with other certificate setting, these strings can be the actual PEM text or references to files.
+* **caCertificates** is an array of CA certificates - in PEM format - that the Rallypoint will use to verify client certificates.  As with other certificate setting, these strings can be the actual PEM text or references to files or certificate store elements - both using the '@' nomenclature.
 
-## peerTls
-This section is pretty much exactly the same as *clientTls* except that it describes settings for verify TLS connections between the Rallypoint and other Rallypoints (peers) rather than the Rallypoint and clients.  This is discussed more in **Meshing** below.
+## txOptions
+These settings have to do with how packets are sent from the Rallypoint to the far-end.
+
+* **priority** sets the QoS-related priority for transmitted packets.  See [Engage and Network Quality Of Service](Engage-Network-QoS) for more information.
+
+* **ttl** sets the IP Time-To-Live value for packets.  This may have differing effects on different operating systems.
+
+## multicastTxOptions
+These settings have to do with how packets are sent from the Rallypoint over multicast and are only applicable for situations like multicast reflecting.
+
+* **priority** sets the QoS-related priority for transmitted packets.  See [Engage and Network Quality Of Service](Engage-Network-QoS) for more information.
+
+* **ttl** sets the IP Time-To-Live value for packets.  *Be sure that you understand what changing the TTL value is for your multicast environment.*
+
 
 # Meshing
 OK great, you've setup a Rallypoint and you have lots of users connecting to it.  But you're running our of CPU because you have thousands of users talking away like crazy.  Or, you have have groups of people in different parts of the world that need to connect to their own Rallypoints - but they all still want to communicate with each other.  Or, you have a need to provide additional Rallypoints for failover and redundancy purposes.  Or, something else ...

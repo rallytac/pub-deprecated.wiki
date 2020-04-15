@@ -112,8 +112,6 @@ Open `mainwindow.cpp` and add the following:
 ![image](res/qt/qt011.png)
 
 #### 6. Connect the button's `released` slot. This will create a method in the main window's class named `on_pttButton_released` and take you to it.
-![image](res/qt/qt010.png)
-![image](res/qt/qt011.png)
 
 #### 7. Now that you have your two handlers in place in the main window's class, you can do something useful to make sure the code is handling mouse events.  Update the code to change the text on the button to "Transmitting" when the button is pressed and back to "PTT" when it's released.
 ```c++

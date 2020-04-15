@@ -14,17 +14,17 @@ Note that for our demo purposes ...
 
 # What You'll Need
 - Qt loves C++ and so does Engage.  You're going to need your favorite version of Qt (we recommend the latest version), including Qr Creator and any other goodies needed for C++ UI development for the platforms you want to target.
-- You'll obviously need the Engage Engine library for target platform(s) as well as the *EngageInterface.h* header file.  Best is to get this by cloning our [public Github repository](https://github.com/rallytac/pub).
+- You'll obviously need the Engage Engine library for target platform(s) as well as the `EngageInterface.h` header file.  Best is to get this by cloning our [public Github repository](https://github.com/rallytac/pub).
 
-Engage needs a few configuration goodies here.  This includes a [certificate store](Engage-Security.md), and JSON configurations for the Engine policy, user identity, and group configuration.
+Engage needs a few configuration items here.  This includes a [certificate store](Engage-Security.md), and JSON configurations for the Engine policy, user identity, and group configuration.
 
 #### Certificate Store
-In the policy JSON below you'll see references to a certificate and private key.  You're going to need a certificate store that contains these elements.  You can find a suitable certificate store in the ***certificates*** directory of the public repository.
+In the policy JSON below you'll see references to a certificate and private key.  You're going to need a certificate store that contains these elements.  You can find a suitable certificate store in the `certificates` directory of the public repository.
 
 #### Policy JSON
 The tiniest policy that we need for Engage to be happy is one that specifies X.509 certificate information.  Without this basic piece of configuration, the Engine will simply abort (we're pretty serious about security around here).  So, our super-minimal policy is as follows:
 
-****qt_engine_policy.json****
+`qt_engine_policy.json`
 ```javascript
 {
     "security":{
@@ -39,7 +39,7 @@ The tiniest policy that we need for Engage to be happy is one that specifies X.5
 #### Identity JSON
 When we transmit (and also for purposes of system presence) we're going to want to identify our user.  We'll need a little bit of JSON for this.
 
-****qt_identity.json****
+`qt_identity.json`
 ```javascript
 {
     "userId":"qtuser@example.com",
@@ -49,9 +49,9 @@ When we transmit (and also for purposes of system presence) we're going to want 
 ```
 
 #### Group Configuration JSON
-The real meat here is the JSON that describes the group/channel we'll be using in our demo.  We're going to define a group named "**Qt Alpha***" that runs solely on IP multicast, is encrypted, and uses the Opus codec.  Here's the configuration..When we transmit (and also for purposes of system presence) we're going to want to identify our user.  We'll need a little bit of JSON for this.
+The real meat here is the JSON that describes the group/channel we'll be using in our demo.  We're going to define a group named `Qt Alpha` that runs solely on IP multicast, is encrypted, and uses the Opus codec.  Here's the configuration..When we transmit (and also for purposes of system presence) we're going to want to identify our user.  We'll need a little bit of JSON for this.
 
-****qt_alpha.json****
+`qt_alpha.json`
 ```javascript
 {
     "type":1,                                           // This is an audio group

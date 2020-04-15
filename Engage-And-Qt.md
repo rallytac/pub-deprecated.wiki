@@ -136,7 +136,7 @@ To transmit, we're going to change `on_pttButton_pressed` and `on_pttButton_rele
 
 Let's get to it.  Update the source code for `mainwindow.cpp` to the following, build, and run.
 
->IMPORTANT: Make sure that the certificate store and JSON files referenced in the codeare vaslid paths for your machine.
+>IMPORTANT: Make sure that the certificate store and JSON files referenced in the codeare valid paths for your machine.
 
 ```c++
 #include "mainwindow.h"

@@ -87,7 +87,7 @@ The real meat here is the JSON that describes the group/channel we'll be using i
 <p>
 
 #### 2. Update the Qt project file
-Next, open the project file (with the `.pro` extension) and tell it where to find Engage headers and the Engage library.  In this example we're building on Mac OSX so we'll tell Qt Creator that our library is named `engage-shared` and it cane be found in `/Global/github/pub/bin/latest/darwin_x64/`.  (It's best to add this stuff at the end of the project file by the way.)
+Next, open the project file (with the `.pro` extension) and tell it where to find Engage headers and the Engage library.  In this example we're building on Mac OSX so we'll tell Qt Creator that our library is named `engage-shared` and it can be found in `/Global/github/pub/bin/latest/darwin_x64/`.  (It's best to add this stuff at the end of the project file by the way.)
 
 ```
 # Engage-y stuff

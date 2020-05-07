@@ -8,12 +8,12 @@ Engage's Rallypoints are small, super-fast, packet routers designed to securely 
 # IMPORTANT!
 In this document we're going to be talking about X.509 certificates quote a bit. So we want to take a moment to stress something.
 
-It is vitally important that you safeguard access to your certificate files and, in particular, private keys.  While certificates are ultimately public, private keys are just that - *PRIVATE*.  Make sure that **only** your Rallypoint and other authorized users and entities have access to these files.
+It is vitally important that you safeguard access to your certificate files and, in particular, private keys.  While certificates are ultimately public, private keys are just that - *PRIVATE*.  Make sure that *only* your Rallypoint and other authorized users and entities have access to these files.
 ****
 
 # Prerequisites
 ## Operating System
-Rallypoints run on Linux and MacOSX at this time - with Linux being the preferred platform.  For Linux, you'll need either a branch of Red Hat or Debian.  For Red Hat, we recommend CentOS 7 or higher while for Debian, we recommend Ubuntu 18 or higher or Debian 9 or higher.
+Rallypoints run on Linux, MacOSX, and Microsoft Windows at this time - with Linux being the preferred platform.  For Linux, you'll need either a branch of Red Hat or Debian.  For Red Hat, we recommend CentOS 7 or higher while for Debian, we recommend Ubuntu 18 or higher or Debian 9 or higher.
 
 ## IP Ports
 ### TCP
@@ -45,24 +45,24 @@ If you need to conduct a more sophisticated installation procedure, need to run 
 
 Let's get going by assuming we're not yet configuring (or perhaps never configuring) to run as a background service.
 
-* Place the *rallypointd* executable anywhere you'd like.  This can be in a custom directory or in a standard executable location such as */usr/sbin*.  As long as the code can be executed from that location, you're good to go.
+* Place the ``rallypointd`` executable anywhere you'd like.  This can be in a custom directory or in a standard executable location such as */usr/sbin*.  As long as the code can be executed from that location, you're good to go.
 * Place the security-related certificate and key files in a location where the Rallypoint can read them.  These include the file containing the Rallypoint's certificate, and the file containing that certificate's private key.  (Be sure that this location is strictly only accessible to the Rallypoint and any other authorized applications and/or users.)  You will also need to place CA certificates used to verify client and peer Rallypoint certificates in a location accessible to the Rallypoint.
-* Finally, place your configuration file in a location where the Rallypoint can read it.  By default, the Rallypoint looks for */etc/rallypointd/rallypointd_conf.json* for its configuration.  
+* Finally, place your configuration file in a location where the Rallypoint can read it.  By default, the Rallypoint looks for ``/etc/rallypointd/rallypointd_conf.json`` for its configuration.  
 
-Note: If you do place your configuration file in a different location or give it a different name, then you'll need to tell the Rallypoint to use that file.  Do this with the *-cfg* command-line parameter.  For example:
+Note: If you do place your configuration file in a different location or give it a different name, then you'll need to tell the Rallypoint to use that file.  Do this with the ``-cfg`` command-line parameter.  For example:
 ```
 rallypointd -cfg:my_custom_configuration.json
 ```
 
 #### Manual Daemon Configuration
-Now that you've got everything installed manually, you may still want to setup the Rallypoint to run as a daemon on startup and avail yourself of the services offered by the operating system.  In a Linux environment, this is easily done by setting up the required configuration for *systemd* or the more old-style *init.rc* method.  Refer to your operating system instructions on how to do this.
+Now that you've got everything installed manually, you may still want to setup the Rallypoint to run as a daemon on startup and avail yourself of the services offered by the operating system.  In a Linux environment, this is easily done by setting up the required configuration for *systemd* or the more old-style ``init.rc`` method.  Refer to your operating system instructions on how to do this.
 
 Setting up the service for systemd-like operation on Mac OSX systems is a little more tricky.  Your best bet is to refer to Apple's documentation at :
 
 https://developer.apple.com/library/archive/documentation/MacOSX/Conceptual/BPSystemStartup/Chapters/CreatingLaunchdJobs.html
 
 # Operation
-Once the code is installed and configured (more on that below), your Rallypoint should just start up and begin accepting connections from clients and/or other Rallypoint peers.  If the code is running as a daemon under *systemd*, you can use the standard *systemd*-related methods of interacting with your daemon.  Such as:
+Once the code is installed and configured (more on that below), your Rallypoint should just start up and begin accepting connections from clients and/or other Rallypoint peers.  If the code is running as a daemon under ``systemd``, you can use the standard ``systemd``-related methods of interacting with your daemon.  Such as:
 
 |Operation|Command Line|
 |-|-|
@@ -72,7 +72,7 @@ Once the code is installed and configured (more on that below), your Rallypoint 
 |Query service status|```sudo systemctl status rallypointd```|
 |Watch the log|```sudo journalctl -f -u rallypointd```|
 
-If you are running *rallypointd* from the command line, you will see the log output in the terminal window.  To stop the process, simply press ```Ctrl-C``` or use the *kill* command to stop the process.
+If you are running ``rallypointd`` from the command line, you will see the log output in the terminal window.  To stop the process, simply press ``Ctrl-C`` or use the ``kill`` command to stop the process.
 
 ### Monitoring
 You can monitor the Rallypoint in a variety of ways.  
@@ -80,9 +80,9 @@ You can monitor the Rallypoint in a variety of ways.
 #### Logging
 The simplest is by viewing the output log displayed in a terminal window either directly from the process or, if running as a daemon, using *journalctl* as described above.
 
-The output log is also sent to the standard operating system logging subsystem.  This would be *syslog* on Linux systems and Apple's high-performance logger on OSX systems.
+The output log is also sent to the standard operating system logging subsystem.  This would be ``syslog`` on Linux systems and Apple's high-performance logger on OSX systems.
 
-All of these log messages follow the *syslog* standard format including the timestamp of the message and severity level.  These outputs can then be analyzed by log-processing tools such as SolarWinds, PaperTrial, and so on for purposes of generating alerts to administrative personnel or automated systems.
+All of these log messages follow the ``syslog`` standard format including the timestamp of the message and severity level.  These outputs can then be analyzed by log-processing tools such as SolarWinds, PaperTrial, and so on for purposes of generating alerts to administrative personnel or automated systems.
 
 Note: If viewing directly in the terminal that has ANSI color-coding capabilities; the log lines are colorized to make it easier to spot
 
@@ -216,15 +216,15 @@ Here's an example:
 }
 ```
 
-By far, the most important element in the report that indicates performance and, therefore, user experience is the **queue/normalPriorityQueueDepth** value.  Values greater than zero for a prolonged period of time indicate that the Rallypoint is falling behind in processing packets - resulting in degraded audio quality and high latencies.  This could be due to CPU pressure, memory overload, or simply I/O backup.  This can be addressed by scaling up the performance of the machine/VM hosting the Rallypoint or by bringing additional Rallypoints online if you are operating a meshed Rallypoint cloud.
+By far, the most important element in the report that indicates performance and, therefore, user experience is the ``queue/normalPriorityQueueDepth`` value.  Values greater than zero for a prolonged period of time indicate that the Rallypoint is falling behind in processing packets - resulting in degraded audio quality and high latencies.  This could be due to CPU pressure, memory overload, or simply I/O backup.  This can be addressed by scaling up the performance of the machine/VM hosting the Rallypoint or by bringing additional Rallypoints online if you are operating a meshed Rallypoint cloud.
 
-As a matter of interest, though, is the **queue/ops/rate** element.  This indicates how the number operations per second the Rallypoint is carrying out.  (An "operation" being something like routing a packet, handling a request from a client, and so on.)  On a reasonably powerful server-class machine, the Rallypoint comfortably processes in excess of 500,000 operations per second through its queue.  So the example of 145.0 per second in the above JSON means that this particular Rallypoint is basically doing nothing :).
+As a matter of interest, though, is the ``queue/ops/rate`` element.  This indicates how the number operations per second the Rallypoint is carrying out.  (An "operation" being something like routing a packet, handling a request from a client, and so on.)  On a reasonably powerful server-class machine, the Rallypoint comfortably processes in excess of 500,000 operations per second through its queue.  So the example of 145.0 per second in the above JSON means that this particular Rallypoint is basically doing nothing :).
 
 # Configuration
 
 Now that you've seen how to install the software, operate it, and monitor it; it's a good idea to get into how you actually *configure* it.  Here goes ...
 
-As you've probably guess by now, a Rallypoint is configured using a JSON file that it looks for at */etc/rallypointd/rallypointd_conf.json* or one that is specified at the command line with the *-cfg* argument.
+As you've probably guess by now, a Rallypoint is configured using a JSON file that it looks for at ``/etc/rallypointd/rallypointd_conf.json`` or one that is specified at the command line with the ``-cfg`` argument.
 
 Here's an example:
 
@@ -314,6 +314,80 @@ Here's an example:
       "priority":4,
       "ttl":1
    }   
+
+   "multicastWhitelist": 
+   [
+      {
+         "rx": 
+         {
+            "address":"234.1.2.3",
+            "port":25000
+         },
+         "tx": 
+         {
+            "address":"234.1.2.3",
+            "port":25000
+         }
+      },
+      {
+         "rx": 
+         {
+            "address":"234.5.6.7",
+            "port":17222
+         },
+         "tx": 
+         {
+            "address":"234.5.6.7",
+            "port":17222
+         }
+      }
+   ],
+
+   "multicastBlacklist": 
+   [
+      {
+         "rx": 
+         {
+            "address":"236.17.17.1",
+            "port":38002
+         },
+         "tx": 
+         {
+            "address":"236.17.17.1",
+            "port":38002
+         }
+      }
+   ],
+      
+	"staticReflectors": 
+   [
+      {
+         "id":"{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}",
+         "rx":
+         {
+            "address":"234.1.2.3",
+            "port":25000
+         },
+         "tx":
+         {
+            "address":"234.1.2.3",
+            "port":25000
+         }
+      },
+      {
+         "id":"{b7694a4f-9724-44a6-ae57-c63232ad1f57}",
+         "rx":
+         {
+            "address":"234.5.6.7",
+            "port":17222
+         },
+         "tx":
+         {
+            "address":"234.5.6.7",
+            "port":17222
+         }
+      }
+   ]
 }
 ```
 
@@ -322,103 +396,112 @@ Let's go through these in detail...
 ## root
 The root of the configuration has a number of elements that key to the operation of the Rallypoint.  
 
-* **id** is a uniquie string  you assign that identifies this instance of the Rallypoint.  Its very important that this string be unique because it has meaning in situation where multiple Rallypoints are meshed together.  In fact, if you leave this element blank, the Rallypoint will generate a value automatically.  But that won't work terribly well for meshing so we recommend you always set this value The computer's host name works well here or, in the situations like Docker containers or cloud instances, the ID assigned by the container/cloud system.
+* ``id`` is a unique string  you assign that identifies this instance of the Rallypoint.  Its very important that this string be unique because it has meaning in situations where multiple Rallypoints are meshed together.  In fact, if you leave this element blank, the Rallypoint will generate a value automatically.  But that won't work terribly well for meshing so we recommend you always set this value The computer's host name works well here or, in the situations like Docker containers or cloud instances, the ID assigned by the container/cloud system.
 
-* **listenPort** is the TCP port that the Rallypoint listens on for TLS connections from Engage clients and other Rallypoints.  As described earlier, this port runs TLS so make sure that firewalls and such allow inbound connections to this port for TLS - and TLS only!  The default is *7443* but you can assign any valid TCP port.
+* ``listenPort`` is the TCP port that the Rallypoint listens on for TLS connections from Engage clients and other Rallypoints.  As described earlier, this port runs TLS so make sure that firewalls and such allow inbound connections to this port for TLS - and TLS only!  The default is ``7443`` but you can assign any valid TCP port.
 
-* **interfaceName** is the name of the operating system network interface card (NIC) used by the *listenPort*.  If you don't assign a name, the Rallypoint will bind on all NICs for the *listenPort*.
+* ``interfaceName`` is the name of the operating system network interface card (NIC) used by the *listenPort*.  If you don't assign a name, the Rallypoint will bind on all NICs for the ``listenPort``.
 
-* **multicastInterfaceName** is the name of the NIC used for receiving and sending multicast UDP traffic.  This can be the same as *interfaceName* or different if you want to forward onto a backbone via another interface.  Due to security concerns, you *must* set the multicast interface name.  If you leave it blank, multicast forwarding will be disabled.
+* ``multicastInterfaceName`` is the name of the NIC used for receiving and sending multicast UDP traffic.  This can be the same as *interfaceName* or different if you want to forward onto a backbone via another interface.  Due to security concerns, you *must* set the multicast interface name.  If you leave it blank, multicast forwarding will be disabled.
 
-* **allowMulticastForwarding** indicates whether forwarding of traffic to multicast is allowed.  The default is *false*.  If enabled, endpoints that register streams containing multicast addressing information will cause te Rallypoint to automatically forward traffic.  No other local configuration is required.  Also note that when forward unicast TLS traffic to multicast, the TLS security envelope (the "*TRANSEC*") is removed and only the contents of the TLS payload is forwarded.  You should ensure that the Engage groups your clients are using are encrypted (known as the "*COMSEC*") to prevent unauthorized access to that traffic.  THhat said, if you are setting up multicast forwarding so that group traffic is relayed to third-party entities (such as LMR gateways) that do not support encryption, your Engage groups will have to be unencrypted.
+* ``allowMulticastForwarding`` indicates whether forwarding of traffic to multicast is allowed.  The default is ``false``.  If enabled, endpoints that register streams containing multicast addressing information will cause the Rallypoint to automatically forward traffic.  No other local configuration is required.  Also note that when forward unicast TLS traffic to multicast, the TLS security envelope (the "*TRANSEC*") is removed and only the contents of the TLS payload is forwarded.  You should ensure that the Engage groups your clients are using are encrypted (known as the "*COMSEC*") to prevent unauthorized access to that traffic.  That said, if you are setting up multicast forwarding so that group traffic is relayed to third-party entities (such as LMR gateways) that do not support encryption, your Engage groups will have to be unencrypted.
 
-* **ioPools** indicates to the Rallypoint how many threads of parallel operation sould be setup for network I/O.  If you leave this blank or set it to *-1*, the Rallypoint will setup 1 I/O pool per CPU.  (It's best to leave this element at -1 unless you have a very specific requirement to chage it).
+* ``ioPools`` indicates to the Rallypoint how many threads of parallel operation sould be setup for network I/O.  If you leave this blank or set it to ``-1``, the Rallypoint will setup 1 I/O pool per CPU.  (It's best to leave this element at -1 unless you have a very specific requirement to chage it).
 
-* **allowPeerForwarding** indicates whether unicast traffic received from Rallypoint peers in a mesh should be forwarded to other Rallypoints.  **This is an experimental feature at this time and should be left disabled unless you're fully aware of the implications of nasty things such as packet loops being created on your network.**
+* ``allowPeerForwarding`` indicates whether unicast traffic received from Rallypoint peers in a mesh should be forwarded to other Rallypoints. ***This is an experimental feature at this time and should be left disabled unless you're fully aware of the implications of nasty things such as packet loops being created on your network.***
 
-* **certStoreFileName** is the path to the certificate store to be used.  See [Engage Security](Engage-Security.md) for more information.
-* **certStorePasswordHex** is the hex representating of the password/passphrase protecting the certificate store. See [Engage Security](Engage-Security.md) for more information.
+* ``certStoreFileName`` is the path to the certificate store to be used.  See [Engage Security](Engage-Security.md) for more information.
 
-* **peeringConfigurationFileName** is the name of the file where the Rallypoint should load details about the mesh of which it forms a part.  If there is no mesh, then you can leave this element blank. (More on this later.)
+* ``certStorePasswordHex`` is the hex representating of the password/passphrase protecting the certificate store. See [Engage Security](Engage-Security.md) for more information.
 
-* **peeringConfigurationFileCommand** is an operating system command to run instead of polling the file named by **peeringConfigurationFileName**.  Its important that this command must send its output to STDOUT and is JSON formatted as per the mesh configuration file.  Also, this command must execute and complete as quickly as possible (less than 30 seconds) or the Rallypoint will attempt to terminate that process.
+* ``peeringConfigurationFileName`` is the name of the file where the Rallypoint should load details about the mesh of which it forms a part.  If there is no mesh, then you can leave this element blank. (More on this later.)
 
->**IMPORTANT** : **peeringConfigurationFileName** and **peeringConfigurationFileCommand** are mutually exclusive.  If you set values for both elements, the Rallypoint will fail to configure and abort operation.
+* ``peeringConfigurationFileCommand`` is an operating system command to run instead of polling the file named by``peeringConfigurationFileName**.  Its important that this command must send its output to STDOUT and is JSON formatted as per the mesh configuration file.  Also, this command must execute and complete as quickly as possible (less than 30 seconds) or the Rallypoint will attempt to terminate that process.
 
-* ***peeringConfigurationFileCheckSecs*** is the interval (in seconds) that the Rallypoint will check the file defined by **peeringConfigurationFileName** for changes or, if ***peeringConfigurationFileCommand*** is defined, the interval at which to run the command.
+>**IMPORTANT:** ``peeringConfigurationFileName`` and ``peeringConfigurationFileCommand`` are mutually exclusive.  If you set values for both elements, the Rallypoint will fail to configure and abort operation.
+
+* ``peeringConfigurationFileCheckSecs`` is the interval (in seconds) that the Rallypoint will check the file defined by ``peeringConfigurationFileName`` for changes or, if ``peeringConfigurationFileCommand`` is defined, the interval at which to run the command.
 
 ## limits
 This object defines boundaries and limits for optimal operation as well as provide a means for the Rallypoint to report metrics to monitoring systems.
 
-* **maxClients** sets the maximum number of client connections allowed.  Set to 0 to disable.
-* **maxPeers** sets the maximum number of peer connections allowed.  Set to 0 to disable.
-* **maxMulticastReflectors** sets the maximum number of multicast reflectors allowed.  Set to 0 to disable.
-* **maxRegisteredStreams** sets the maximum number of streams that may be registered.  Set to 0 to disable.
-* **maxStreamPaths** sets the maximum number of stream pathways that may exist.  Set to 0 to disable.
-* **maxRxPacketsPerSec** sets the maximum number of received packets per second allowed.  Set to 0 to disable.
-* **maxTxPacketsPerSec** sets the maximum number of transmitted packets per second allowed.  Set to 0 to disable.
-* **maxRxBytesPerSec** sets the maximum number of received bytes per second allowed.  Set to 0 to disable.
-* **maxTxBytesPerSec** sets the maximum number of transmitted bytes per second allowed.  Set to 0 to disable.
-* **maxQOpsPerSec** sets the maximum number of queue operations per second allowed.  Set to 0 to disable.
+* ``maxClients`` sets the maximum number of client connections allowed.  Set to 0 to disable.
+* ``maxPeers`` sets the maximum number of peer connections allowed.  Set to 0 to disable.
+* ``maxMulticastReflectors`` sets the maximum number of multicast reflectors allowed.  Set to 0 to disable.
+* ``maxRegisteredStreams`` sets the maximum number of streams that may be registered.  Set to 0 to disable.
+* ``maxStreamPaths`` sets the maximum number of stream pathways that may exist.  Set to 0 to disable.
+* ``maxRxPacketsPerSec`` sets the maximum number of received packets per second allowed.  Set to 0 to disable.
+* ``maxTxPacketsPerSec`` sets the maximum number of transmitted packets per second allowed.  Set to 0 to disable.
+* ``maxRxBytesPerSec`` sets the maximum number of received bytes per second allowed.  Set to 0 to disable.
+* ``maxTxBytesPerSec`` sets the maximum number of transmitted bytes per second allowed.  Set to 0 to disable.
+* ``maxQOpsPerSec`` sets the maximum number of queue operations per second allowed.  Set to 0 to disable.
 
 ## statusReport
 This object contains details about the status report generation as described earlier.
 
-* **enabled** set to true to enable - default is false.
-* **fileName** is the full path name of the JSON file where the status report should be written.  If you leave this element blank, no status report will be produced.  Include "***${id}***" to have the Rallypoint ID inserted into the name.
-* **intervalSecs** is the interval (in seconds) at which the status report should be produced.  While you can set this as low as 1 second, we recommend lower than 5 seconds. 30 seconds is generally a reasonable value.
-* **includeLinks** indicates whether link information is to be included - default is false.
-* **includePeerLinkDetails** set to true to include details about peer links if **includeLinks** is true - default is false.
-* **includeClientLinkDetails** set to true to include details about client links if **includeLinks** is true - default is false.
+* ``enabled`` set to true to enable - default is false.
+* ``fileName`` is the full path name of the JSON file where the status report should be written.  If you leave this element blank, no status report will be produced.  Include "``${id}``" to have the Rallypoint ID inserted into the name.
+* ``intervalSecs`` is the interval (in seconds) at which the status report should be produced.  While you can set this as low as 1 second, we recommend lower than 5 seconds. 30 seconds is generally a reasonable value.
+* ``includeLinks`` indicates whether link information is to be included - default is false.
+* ``includePeerLinkDetails`` set to true to include details about peer links if ``includeLinks`` is true - default is false.
+* ``includeClientLinkDetails`` set to true to include details about client links if ``includeLinks`` is true - default is false.
 
 ## linkGraph
 Contains details for creation of a [Graphviz](https://www.graphviz.org/) file with a graphical representation of links.
-* **enabled** set to true to enable - default is false.
-* **fileName** is the full path name of the Graphiviz file to be written.  If you leave this element blank, no file will be produced.  Include "***${id}***" to have the Rallypoint ID inserted into the name.
-* **minRefreshSecs** is the minimum time (in seconds) between updates to the file.
-* **includeDigraphEnclosure** set to true to surround the output in a "***strict digraph***" enclosure - default is true.
-* **includeClients** set to true to include client links - default is false.
-* **coreRpStyling** Graphiviz styling to be use to represent a core Rallypoint node.
-* **leafRpStyling** Graphiviz styling to be use to represent a leaf Rallypoint node.
-* **clientStyling** Graphiviz styling to be use to represent a client node.
+* ``enabled`` set to true to enable - default is false.
+* ``fileName`` is the full path name of the Graphiviz file to be written.  If you leave this element blank, no file will be produced.  Include "``${id}``" to have the Rallypoint ID inserted into the name.
+* ``minRefreshSecs`` is the minimum time (in seconds) between updates to the file.
+* ``includeDigraphEnclosure`` set to true to surround the output in a "``strict digraph``" enclosure - default is true.
+* ``includeClients`` set to true to include client links - default is false.
+* ``coreRpStyling`` Graphiviz styling to be use to represent a core Rallypoint node.
+* ``leafRpStyling`` Graphiviz styling to be use to represent a leaf Rallypoint node.
+* ``clientStyling`` Graphiviz styling to be use to represent a client node.
 
 ## externalHealthCheckResponder
 Contains information for external health checker interoperability.  "Health checkers" are generally network entities such as load balancers and network management systems that monitor the Rallypoint to determine their health and availability.  In the most setups, though, health checkers do simple things like open a TCP connection to the process to verify that it's operational.  And they generally close that connection right away.
 
-* **listenPort** is the TCP port that the Rallypoint should listen on for health check TCP connections.  Set it to whatever is required/desired by your health checker.
+* ``listenPort`` is the TCP port that the Rallypoint should listen on for health check TCP connections.  Set it to whatever is required/desired by your health checker.
 
-* **immediateClose** indicates whether to immediatelt close the connection.  (Some health checkers require this.)
+* ``immediateClose`` indicates whether to immediatelt close the connection.  (Some health checkers require this.)
 
 ## certificate
 Security is fundamental to Rallypoints, and that security is ensured largely thanks X.509 certificates.  The certificate (and associated key) in this section are vital to the operation of the Rallypoint.
 
-* **certificate** is the PEM content of the X.509 certificate to be used.  If the value if this element starts with '@' followed by a file name, the Rallypoint will, instead, read the PEM contents from the file path following the '@' sign.  If the content starts with "@certstore://", the Rallypoint will load the content from the certificate store element by that name.
+* ``certificate`` is the PEM content of the X.509 certificate to be used.  If the value if this element starts with ``@`` followed by a file name, the Rallypoint will, instead, read the PEM contents from the file path following the ``@`` sign.  If the content starts with "@certstore://", the Rallypoint will load the content from the certificate store element by that name.
 
-* **key** is much the same as the PEM content of the X.509 certificate but, in this case, the private key associated with the certificate.  The same logic with the '@' sign applies.
+* ``key`` is much the same as the PEM content of the X.509 certificate but, in this case, the private key associated with the certificate.  The same logic with the ``@`` sign applies.
 
 ## tls
 Further to security, this section deals with TLS connections with entities such as clients as Rallypoint peers.
 
-* **verifyPeers** indicates whether the Rallypoint should ask for, and verify, the far-end's X.509 certificate - ensuring mutual authentication as well as certificate-based message-signing.  It's a REALLY good idea to enable this.
+* ``verifyPeers`` indicates whether the Rallypoint should ask for, and verify, the far-end's X.509 certificate - ensuring mutual authentication/verification as well as certificate-based message-signing.  ***It's a REALLY good idea to enable this.***
 
-* **allowSelfSignedCertificates** indicates whether the Rallypoint will accept certificates from entities that have been self-signed - i.e. not issued by a known certificate authority.  You should generally leave this disabled.
+* ``allowSelfSignedCertificates`` indicates whether the Rallypoint will accept certificates from entities that have been self-signed - i.e. not issued by a known certificate authority.  You should generally leave this disabled.
 
-* **caCertificates** is an array of CA certificates - in PEM format - that the Rallypoint will use to verify client certificates.  As with other certificate setting, these strings can be the actual PEM text or references to files or certificate store elements - both using the '@' nomenclature.
+* ``caCertificates`` is an array of CA certificates that the Rallypoint will use to verify client certificates.  As with other certificate setting, these strings can be the actual PEM text or references to files or certificate store elements - both using the ``@`` nomenclature.
 
 ## txOptions
 These settings have to do with how packets are sent from the Rallypoint to the far-end.
 
-* **priority** sets the QoS-related priority for transmitted packets.  See [Engage and Network Quality Of Service](Engage-Network-QoS) for more information.
+* ``priority`` sets the QoS-related priority for transmitted packets.  See [Engage and Network Quality Of Service](Engage-Network-QoS) for more information.
 
-* **ttl** sets the IP Time-To-Live value for packets.  This may have differing effects on different operating systems.
+* ``ttl`` sets the IP Time-To-Live value for packets.  This may have differing effects on different operating systems.
 
 ## multicastTxOptions
 These settings have to do with how packets are sent from the Rallypoint over multicast and are only applicable for situations like multicast reflecting.
 
-* **priority** sets the QoS-related priority for transmitted packets.  See [Engage and Network Quality Of Service](Engage-Network-QoS) for more information.
+* ``priority`` sets the QoS-related priority for transmitted packets.  See [Engage and Network Quality Of Service](Engage-Network-QoS) for more information.
 
-* **ttl** sets the IP Time-To-Live value for packets.  *Be sure that you understand what changing the TTL value is for your multicast environment.*
+* ``ttl`` sets the IP Time-To-Live value for packets.  ***Be sure that you understand what changing the TTL value is for your multicast environment.***
 
+## multicastWhitelist
+An array of multicast addresses and associated ports that are "whitelisted" in the Rallypoint.  More on this later in the [Multicast Reflection](Multicast Reflection) section.
+
+## multicastBlacklist
+Also an array of multicast addresses and associated ports like [multicastWhitelist](multicastWhitelist) but that are that are "blacklistlisted" in the Rallypoint.
+
+## staticReflectors
+This is an array of multicast reflectors that need to be maintained for the lifetime of the Rallypoint process.  More on this later in the [Multicast Reflection](MulticastReflection) section.
 
 # Meshing
 OK great, you've setup a Rallypoint and you have lots of users connecting to it.  But you're running our of CPU because you have thousands of users talking away like crazy.  Or, you have have groups of people in different parts of the world that need to connect to their own Rallypoints - but they all still want to communicate with each other.  Or, you have a need to provide additional Rallypoints for failover and redundancy purposes.  Or, something else ...
@@ -429,7 +512,7 @@ But, you want all those Rallypoints to interconnect with each other.  That's whe
 
 For this example we're going to assume we want to setup a bunch of Rallypoints in a cloud environment such as Amazon Web Services (AWS).  We'd like to make those Rallypoints available to our users spread around the world.  And we don't want to have those users connect to particular Rallypoints.  Rather, we want any user to connect to any available Rallypoint and have the Rallypoints take care of forwarding traffic amongst themselves to create what looks like a big, centralized, cloud-based Rallypoint to our users.
 
-First, we're going to need something that front-ends all these Rallypoints; offering a single DNS name (or single IP address) that all our users connect to.  Let's call it "*cloudrp.example.com*".  Also, for purposes of this discussion, we'll say we're going to do all this in Amazon Web Services, taking advantage of Amazon's Elastic Load Balancer.
+First, we're going to need something that front-ends all these Rallypoints; offering a single DNS name (or single IP address) that all our users connect to.  Let's call it ``cloudrp.example.com``.  Also, for purposes of this discussion, we'll say we're going to do all this in Amazon Web Services, taking advantage of Amazon's Elastic Load Balancer.
 
 In an ideal situation, we'd use Rallypoints' ability to forward traffic to a multicast backbone to create something like below. (Notice how clients 1, 2, and 3 connect to the load balancer which, in turn, passes those IP connections onwards to one of the three Rallypoints.)
 
@@ -441,9 +524,9 @@ In an ideal situation, we'd use Rallypoints' ability to forward traffic to a mul
                         |                                 |
                         |                                 |
                  +-------------+                          | multicast
-  c1-----------> |             |  (c2)  +------+          | backbone
-  c2-----------> |Load Balancer|------> |rp0002| <------> |
-  c3-----------> |             |        +------+          |
+  c1 ----------> |             |  (c2)  +------+          | backbone
+  c2 ----------> |Load Balancer| -----> |rp0002| <------> |
+  c3 ----------> |             |        +------+          |
                  +-------------+                          |
                         |                                 |
                         |                                 |
@@ -461,7 +544,6 @@ A mesh is simply just a configuratio where Rallypoints connect directly to each 
 
 As you can see below, what we've done is to have each Rallypoint in our cloud connect to every other Rallypoint.  Now, when a client connects (indirectly) to a Rallypoint, it's traffic is forwarded to other Rallypoints - just like multicast.  It's actually rather straightforward.
 
-
 ```
 
                               (c1)      +------+         (pc)
@@ -470,9 +552,9 @@ As you can see below, what we've done is to have each Rallypoint in our cloud co
                         |                   ^                    |
                         |                   | (pc)               |
                  +-------------+            |                    |
-  c1-----------> |             |  (c2)      +------->  +------+  |
-  c2-----------> |Load Balancer|-------------------->  |rp0002|  | (pc)
-  c3-----------> |             |            +------->  +------+  |
+  c1 ----------> |             |  (c2)      +------->  +------+  |
+  c2 ----------> |Load Balancer| ------------------->  |rp0002|  | (pc)
+  c3 ----------> |             |            +------->  +------+  |
                  +-------------+            |                    |
                         |                   | (pc)               |
                         |                   v                    | 
@@ -528,15 +610,16 @@ Here's an example
 ### peers
 This is an array of peer objects, each describing an individual peer in the mesh as follows:
 
-* **id** is the unique ID of the peer and should match the *id* field in the Rallypoint's configuration.
+* ``id`` is the unique ID of the peer and should match the ``id`` field in the Rallypoint's configuration.
 
-* **enabled** indicates whether this peer is enabled - i.e. whether other Rallypoints should connect to it.  This element is useful if you want to disable the connection to peer without removing the information from the mesh file.
+* ``enabled`` indicates whether this peer is enabled - i.e. whether other Rallypoints should connect to it.  This element is useful if you want to disable the connection to peer without removing the information from the mesh file.
 
-* **host/address** is the DNS name or IP address of the peer.
+* ``host/address`` is the DNS name or IP address of the peer.
 
-* **host/port** is the peer's TCP port to connect to and must match the *listenPort* in that peer's configuration.
+* ``host/port`` is the peer's TCP port to connect to and must match the ``listenPort`` in that peer's configuration.
 
-* **certificate** allows you to specify a particular X.509 certificate and private key for this peer - i.e. not use the default.
+* ``certificate`` allows you to specify a particular X.509 certificate and private key for this peer - i.e. not use the default.
+
 
 ## Monitoring
 Every organization has policies that dictate how services such as Rallypoints should be monitored.  We've tried to be as flexible as possible to allow for that.  And will provide examples for different environments as they come to light.
@@ -785,3 +868,233 @@ Copyright (c) 2020 Rally Tactical Systems, Inc.
   Fri Mar 20 02:28:46 UTC 2020     08:22:20         32       2114       0.97         31          1          5     728467   27291089          0        172     889499      55.13       7.00
   Fri Mar 20 02:29:16 UTC 2020     08:22:50         38       2120       0.93         37          1          5     730261   27353807          0        172     891498      66.63       7.01
 ````
+
+# Multicast Reflection
+As we saw above in [Meshing](Meshing), a Rallypoint has the ability to connect to the local multicast network to use that network as a backbone for passing traffic between the nodes in the mesh.  Well, that's not where it ends.  In fact, the Rallypoint can forward *any* type of traffic on multicast.  And this is especially useful when you want to exchange traffic between unicast endpoints (such as Engage Engines and other Rallypoints) and multicast endpoints.
+
+But before we get into that, let's quickly remind ourselves that Engage entities (such as mobile and desktop apps) can exchange multicast voice traffic with non-Engage entities - provided those entities support industry standard protocols such as RTP and CODECS such as G.711, AMR, and so on.
+
+A classic use-case is when you have an entity such as a two-way radio gateway that "speaks" multicast and you and need Engage entities to talk to that system.  This is easily accomplished by setting up a group on Engage to use the codec the gateway is configured for and to use the same multicast IP address and port configured on the gateway.  Assuming the multicast flows cleanly between the gateway and the clients (generally because they're all on the same network), all works fine.
+
+So, something like the following where we have three Engage "clients" (c1, c2, and c3) on the same multicast network as the gateway.  And the gateway is configured to forward  a single talk group/channel/frequency on the radio system to bi-directional multicast at 234.5.6.7 with a port number of 15000 over standard RTP. And the gateway is configured to use a CODEC that Engage supports - in this case, G.711 ulaw.  (We'll also assume that the gateway is not performing encryption of the RTP traffic (which is pretty typical these days.)
+
+```
+           multicast network
+-------------------------------------
+        ^              ^   ^    ^  
+        |              |   |    |
+        v              v   v    v
+   +---------+        c1   c2   c3  
+   | gateway |          
+   +---------+          
+        ^               
+        |               
+        v
+ +--------------+
+ | radio system |
+ +--------------+
+```
+
+Alright, that's pretty straightforward - we're really just matching CODECs and multicast addressing with the gateway.  All's good.
+
+>Something to be aware of, though, is that under the covers Engage is using a *group ID* associated with that group.  Keep this in mind for later on.
+
+## Simple, Local Reflection
+Let's contrive this example a little more and say that we *DON'T* want our Engage users (c1,c2,c3) on the multicast.  Rather, we want them to connect over unicast to a Rallypoint which is on the multicast network with the gateway. 
+
+>Actually, while seemingly contrived, this is not entirely unlikely as these client devices may be unable to join multicast networks (even though they're local) because of an older operating system, administrative policy, etc.
+
+So, we want something like this:
+
+```
+           multicast network
+-------------------------------------
+        ^                    ^
+        |                    |
+        v                    v
+   +---------+          +---------+
+   | gateway |          |         | <---------> c1
+   +---------+          |   rp    | <---------> c2
+        ^               |         | <---------> c3
+        |               +---------+
+        v
+ +--------------+
+ | radio system |
+ +--------------+
+```
+
+Also, pretty straightforward except for ... How does the Rallypoint know what multicast and port to use?  And what Engage group does that map to?
+
+Well, the Rallypoint can "learn" from the clients!  That's right - when a client connects to the Rallypoint and registers for a group, it passes multicast info along with that registration.  (Remember the client was configured earlier with the multicast info.)  If the Rallypoint has been configured to allow multicast forwarding, and forwarding is permitted for the address and port pairing (see below), the Rallypoint will setup a "reflector".  The reflector is simply a construct on the Rallypoint that "reflects" unicast traffic from clients (and other Rallypoints) to the multicast - and vis-a-versa.
+
+So ... when the first client connects (let's say c1), the Rallypoint automatically sets up a reflector to the local multicast and keeps it going until all references to it go away.  Subsequent registrations (say from c2 and c3) will not result in additional reflectors being setup - the Rallypoint will already have it.  Once all clients that are "interested" in that group (and by association, the multicast) have disconnected; the reflector is stopped.
+
+Pretty cool huh!?  You don't really need to do too much on the Rallypoint to make this magic happen - other than to allow multicast reflection (which is disabled by default due to security and bandwidth utilization considerations).
+
+But ... bear in mind that you do need to be using the same group ID on all the clients.  You cannot have different groups that use the same multicast addresses and ports.  Each of those may be able talk to the radio system, but they won't talk to each other!
+
+## Getting A Little More Sophisticated
+
+What's that you say? Your Engage clients are *OUTSIDE* the corporate network on the Internet but need to talk to your radio system?  Hmm, how could we possibly make that happen ... !?
+
+Pretty easy in fact.  Have exactly the same setup as before but this time make sure that your clients outside the corporate network have access to the Rallypoint through your firewall.  You can do this by putting your Rallypoint in a DMZ zone with only in the inbound TCP port for Rallypoint connections allowed from the outside world and assign that inbound to the ``interfaceName`` setting in your Rallypoint configuration file, and set ``multicastInterfaceName`` in the configuration to bind to a different NIC.  Or you could have them on the same NIC, or you can setup your Rallypoint to connect to an external Rallypoint that  clients connect to and are then proxied to the Rallypoint on the multicast.  Basically, there's a number of ways to do this.  But, right now we'll go with the first one where we assume the clients have access through the firewall to the Rallpoint as depicted below.
+
+```
+                                     firewall
+      internal network                  |
+           multicast network            |  internet
+-------------------------------------   |
+        ^                    ^          |
+        |                    |          |
+        v                    v          |
+   +---------+          +---------+     |
+   | gateway |          |         | <--------> c1
+   +---------+          |   rp    | <--------> c2
+        ^               |         | <--------> c3
+        |               +---------+     |
+        v                               |
+ +--------------+                       |
+ | radio system |                       |
+ +--------------+                       |
+                                        |
+```
+Now, in the same way that things worked when the clients were *inside* the corporate network, it works when the clients are *outside* - no changes necessary from what we learnt before.
+
+## Static Reflection
+We're doing well but now we want to get away from the clients knowing anything about multicast addressing on the LMR network.  That's a real pain to manage - particularly if we have tons of these gateway setups all over the world.  What we want here is for only the Rallpoint to know about multicast addressing and leave the clients to simply configure a group that the Rallypoint maps to the local multicast. So ... we have to "teach" the Rallypoint a little.  And we do that using the ``staticReflectors`` section of the Rallypoint configuration.
+
+We're going to need the multicast address and port (obviously) as well as the ID that the group has been assigned by the person or entity that creates the group configuration distributed to our clients.  This is a little tricky and varies with different vendors' implementations of the Engage system.  For our purposes, though, we'll assume we know that the group ID is ``{1e351ac4-7915-4144-9545-82d60c9cfe4e}``.
+
+Once we have this information, we edit the Rallypoint's configuration file and modify the ``staticReflectors`` section as follows:
+
+```javascript
+   .
+   .
+   "staticReflectors": 
+   [
+      {
+         "id":"{1e351ac4-7915-4144-9545-82d60c9cfe4e}",
+         "rx":
+         {
+            "address":"234.5.6.7",
+            "port":15000
+         },
+         "tx":
+         {
+            "address":"234.5.6.7",
+            "port":15000
+         }
+      }
+   ]
+   .
+   .
+```
+Now, we'll restart the Rallypoint. The reflector will be setup for the group identified as ``{1e351ac4-7915-4144-9545-82d60c9cfe4e}`` and will stay active for the lifetime of the Rallypoint.  Any clients registering for ``{1e351ac4-7915-4144-9545-82d60c9cfe4e}`` will receive traffic for that group from other clients as well as from the multicast.  Also, traffic from clients will be sent to the multicast as well.
+
+Architecturally, this looks exactly the same as the previous diagram.  The only difference is that the Rallypoint knows about the multicast at startup time, rather than only when "learning" about it when the first client connects.
+
+## Connecting Into A Mesh
+All this is good and well and works fine for simple implementations.  But what if we want to get even more sophisticated and connect our statically reflecting Rallypoint into a core Rallypoint mesh and make the multicast traffic available to clients connecting into that mesh.
+
+Well, that functionality comes free with the setup we've just made.  Simply point the Rallypoint to the mesh and connect the clients to the mesh instead.  Your Engage Engines and Rallypoints will work together to deliver the traffic to where its needed - and nobody except the "local" Rallypoint needs to know anything about the gateway's multicast setup.
+
+You can easily build something like this where you have two (or more) radio systems, each with their own gateway on their own metwork and their own multicast addressing.  Each radio system (``radio 01`` and ``radio 02``) would be different groups as far as the clients (c1, c2, and c3) goes - with a seperate group ID for each of course.  On each Rallypoint (``rp01`` and ``rp02``) you'd setup a static reflector just for that local radio system and mark each Rallypoint as being a "mesh leaf" by setting its ``isMeshLeaf`` setting to true.  On each Rallypoint you'd peer it into the cloud mesh in much the sme way that you'd setup the core peers in the mesh as described above.  But, instead of your Rallpoint peering to each of your core mesh Rallypoints, you'd simply peer it to your load balancer fronting the core mesh.  Everything else will be automatically taken care of.
+```
+---------------------------------
+        ^               ^
+        |               |
+        v               v
+   +---------+     +---------+
+   | gateway |     |   leaf  |
+   +---------+     |   rp01  |<--------------+
+        ^          |         |               |
+        |          +---------+               |
+        v                                    |
+ +--------------+                            |
+ | radio 01     |                            v
+ +--------------+                       +---------+ 
+                                        |         | <----> c1
+                                        | cloud   | <----> c1                                        
+                                        | mesh    | <----> c1
+                                        |         |
+                                        +---------+
+                                             ^
+---------------------------------            |
+        ^               ^                    |
+        |               |                    |
+        v               v                    |
+   +---------+     +---------+               |
+   | gateway |     |   leaf  |               |
+   +---------+     |   rp02  | <-------------+
+        ^          |         |
+        |          +---------+
+        v                       
+ +--------------+
+ | radio 02     |
+ +--------------+
+
+```
+>Its very important that you set your "local" Rallypoint as a mesh leaf using the ``isMeshLeaf`` property.  If you don't, the core mesh will not forward traffic as expected and you may experience one-way traffic flow.
+
+## Whitelisting and Blacklisting
+Finally on the subject of multicast forwarding; we need to discuss whitelisted and blacklisted multicasts.  These are simply ways in which to protect against undesired multicast forwarding where its not approoriate (in the case of blacklisting) or explicitly allowing on certain multicasts to operate (in the case of whitelisting).
+
+Let's explain this quickly...
+
+When Rallypoints are peered with each other, they subscribe for groups based on the group's ID. Let's take the example of three Rallypoints (``A``, ``B``, and ``C``) connected to each other in a peering arrangement.  Now, let's say client ``c1`` connects to ``A`` and subscribes for group ID ``{1074a21f-a50a-4892-a2e9-bb2770221114}``.  What ``c1`` is telling ``A`` is "Please send me any traffic for group ``{1074a21f-a50a-4892-a2e9-bb2770221114}``".  ``A``, in turn, forwards that subscription to ``B`` and to ``C`` so that if clients connect to them, their traffic will be sent onward to ``A`` and from him to ``c1``.
+
+If ``c1`` happens to include multicast information in its registration request, that multicast information is passed along from ``A`` to ``B`` and ``C``.  Now, in our scenario, let's imagine that ``A`` is not configured for multicast forwarding but that ``B`` and ``C`` are.  What will happen without any administrative control is that ``B`` and ``C`` will setup multicast reflectors on their respective networks for the multicast addressing in the registration - whether that multicast information is meaningful on their networks or not.  (Let's say our multicast is for ``234.18.22.77`` with a port number of ``26050``.)
+
+But let's say that the multicast information is only meaningful to ``B`` and on ``C`` absolutely must *not* be used (maybe because that addressing on ``C``'s environment is someone else's multicast).  So we'll want to "whitelist" that multicastt on ``B`` and blacklist it on ``C`` as follows.
+
+In ``B``'s configuration:
+```javascript
+   .
+   .
+   "multicastWhitelist": 
+   [
+      {
+         "rx": 
+         {
+            "address":"234.18.22.77",
+            "port":26050
+         },
+         "tx": 
+         {
+            "address":"234.18.22.77",
+            "port":26050
+         }
+      }
+   ]
+   .
+   .
+```
+
+In ``C``'s configuration:
+```javascript
+   .
+   .
+   "multicastBlacklist": 
+   [
+      {
+         "rx": 
+         {
+            "address":"234.18.22.77",
+            "port":26050
+         },
+         "tx": 
+         {
+            "address":"234.18.22.77",
+            "port":26050
+         }
+      }
+   ]
+   .
+   .
+```
+
+Now, when ``B`` receives the registration - including the multicast info - it will check its whielist and find that it may join that multicast and proceed to join it.  On ``C``, though, it will receive the registration and see that it it blacklisted and will *not* join the multicast.
+
+>**NOTE:** If you don't have any entries for whitelisting or blacklisting, then all multicasts are accepted by the Rallypoint and joined if you've allowed multicast forwarding.
+
+>This stuff has bearing on ``staticReflectors`` as well.  If you setup static reflection on a Rallypoint, and you're using white and black listing, Make sure that the static reflector's multicast addressing is included in your whitelist.

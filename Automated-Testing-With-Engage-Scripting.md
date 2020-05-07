@@ -5,7 +5,7 @@ For this purpose, we created the Engage-Cmd application.  This is a tool we use 
 
 Now, because Engage-Cmd is a command-line application, your interaction with it is via typed commands in a terminal window (and there's tons of commands!).  While this is great for quick-and-easy testing, it would be great if these commands could be automated in some fashion for purposes of frequent operations or, in the case of QA testing, repetitive operations.  We have a answer for that - scripting!
 
-A script is simply a text file containing a set of instructions that Engage-Cmd carries out.  These commands are part of a very simple (and rather limited) language that Engage-Cmd supports.  While the language is unsophisticated, it does have a few benefits - including simplicity and ease of understanding.  Also, because the language is so incredibly simple, Engage-Cmd is kept minimal as a result and there is not any dependency on external language interpreter such as Python or Ruby.  (We noted that Engage-Cmd is provided in source form in the RTS public Github repository so feel free to modify the code to add your own features and capabilities.)
+A script is simply a text file containing a set of instructions that Engage-Cmd carries out.  These commands are part of a very simple (and rather limited) language that Engage-Cmd supports.  While the language is unsophisticated, it does have a few benefits - including simplicity and ease of understanding.  Also, because the language is so incredibly simple, Engage-Cmd is kept minimal as a result and there is not any dependency on external language interpreters such as Python, Ruby, or Javascript.  (We noted that Engage-Cmd is provided in source form in the RTS public Github repository so feel free to modify the code to add your own features and capabilities.)
 
 ## Stuff We'll Need
 Besides the actual Engage-Cmd executable, we're going to need some additional goodies to make everything work.  We're going to need configurations, certificates (and keys), and (of course) a script.  So let's get going...
@@ -15,9 +15,9 @@ Engage has a **lot** of configuration options so that it can be tuned for specif
 
 To keep things simple we're going to use the smallest number of policy settings we can get away with.  We really just need details about security-related items such as the default X.509 certificate that Engage will use and licensing information.  (Actually ... even licensing is optional.  If Engage isn't licensed, everything works as expected except that audio transmission is limited to 3 seconds at a time.)
 
-One thing we might need to tweak, though, is which network interface to use.  This is particularly important on computers with multiple network connections.  This policy includes the "***defaultNic***" property - which is empty.  Leave it as-is or, if you need to specify a network interface, provide the operating-system defined name such as "***en0***", "***ens33***", "***wlan0***", and so on.
+One thing we might need to tweak, though, is which network interface to use.  This is particularly important on computers with multiple network connections.  This policy includes the "```defaultNic```" property - which is empty.  Leave it as-is or, if you need to specify a network interface, provide the operating-system defined name such as "```en0```", "```ens33```", "```wlan0```", and so on.
 
-Copy and paste this content into a file named "***test-policy.json***".
+Copy and paste this content into a file named "```test-policy.json```".
 ```javascript
 {
    "networking":{
@@ -49,7 +49,7 @@ Engage-Cmd needs a mission configuration that it'll use.  For this example, we'r
 
 Also, because we might want to take a look at the traffic on the network using an analyzer such as Wireshark, we're not going to encrypt the traffic (i.e. no "*cryptoPassword*" attribute).  Finally, we're going to want to use a simple audio CODEC that is easily understood by tools such as Wireshark.  For this purpose we'll use G.711 muLaw ("*encoder*" of a value of *1*) and framing our RTP packets in 20 millisecond blocks.
 
-Copy and paste this content into a file named "***test-mission.json***".
+Copy and paste this content into a file named "```test-mission.json```".
 ```javascript
 {
    "id":"{9cc4d109-e64e-4499-8d5e-a7b4c7e19f2e}",
@@ -85,7 +85,7 @@ Copy and paste this content into a file named "***test-mission.json***".
 ### Rallypoint Information
 If we're going to run in multicast mode, we don't need any additional configuration.  However, if we want to use a Rallypoint then we're going to need to tell Engage about it.  While this information is ultimately contained in each group's configuration in the mission, Engage-Cmd has a neat feature whereby it will merge Rallypoint information into a group's information from a mission file prior to giving it to the Engage Engine.  The benefit to this is that we can switch between multicast and unicast (Rallypoint) mode for a mission simply by telling Engage-Cmd about the Rallypoint configuration file.  In other words, we don't need to maintain separate mission configurations (for multicast and unicast respectively).  And that's terrific because mission configurations can become quite complex and there's always a risk of our mission configurations getting out of sync if we have more than one that basically describe the same thing - except for Rallypoint information.
 
-If we assume that our Rallypoint is at "**rallypoint.example.com**", our Rallypoint configuration looks as follows.  Copy and paste this content into a file named "***test-rp.json***" and change "**rallypoint.example.com**" to the IP address or DNS hostname of your Rallypoint.  Note that we have turned off peer verification and allowed self-signed certificates in this example.  This is done so that we can connect to Rallypoints that may not be operating in high-security mode.  If your Rallypoint is operating in this mode, feel free to enable peer verification and disallow self-signed certificates.
+If we assume that our Rallypoint is at "**rallypoint.example.com**", our Rallypoint configuration looks as follows.  Copy and paste this content into a file named "```test-rp.json```" and change "**rallypoint.example.com**" to the IP address or DNS hostname of your Rallypoint.  Note that we have turned off peer verification and allowed self-signed certificates in this example.  This is done so that we can connect to Rallypoints that may not be operating in high-security mode.  If your Rallypoint is operating in this mode, feel free to enable peer verification and disallow self-signed certificates.
 ```javascript
 {
     "host":
@@ -108,7 +108,7 @@ If we assume that our Rallypoint is at "**rallypoint.example.com**", our Rallypo
 ### Security Items
 One last thing before we can get going is the need for security certificates.  You probably saw references to these in the policy file as well as the Rallypoint configuration.  Don't worry too much about right now about how and why they're used - just trust that you need them.
 
-Copy and paste the following into a file named "***rtsCA.pem***".
+Copy and paste the following into a file named "```rtsCA.pem```".
 ```
 -----BEGIN CERTIFICATE-----
 MIIDYzCCAsUCCQCv5htRvPUEMTAKBggqhkjOPQQDAjCB9TELMAkGA1UEBhMCVVMx
@@ -133,7 +133,7 @@ mh/JGZAhEw==
 -----END CERTIFICATE-----
 ```
 
-Copy and paste the following into a file named "***rtsFactoryDefaultEngage.pem***".
+Copy and paste the following into a file named "```rtsFactoryDefaultEngage.pem```".
 ```
 -----BEGIN CERTIFICATE-----
 MIIDZjCCAscCCQCty2HImU4h4TAKBggqhkjOPQQDAjCB9TELMAkGA1UEBhMCVVMx
@@ -158,7 +158,7 @@ lsr93Xdm0Z9nJA==
 -----END CERTIFICATE-----
 ```
 
-Copy and paste the following into a file named "***rtsFactoryDefaultEngage.key***".
+Copy and paste the following into a file named "```rtsFactoryDefaultEngage.key```".
 ```
 -----BEGIN EC PARAMETERS-----
 BgUrgQQAIw==
@@ -172,10 +172,10 @@ yWdg+8X18MT6Yy5WYfiYU+gwbhqkekMbU0QzYKae
 -----END EC PRIVATE KEY-----
 ```
 
-### Rallypoint Information
-Finally, the whole point of this wiki is to explain how we can automate a testing using a script, so this is a good time to actually show what the script looks like.  Here's it is.  It's pretty straightforward so rather than explain it in detail here, take a read through it.  Note that lines that begin with "**#**" are comments that are ignored by Engage-Cmd.
+### The Script
+Finally, the whole point of this wiki is to explain how we can automate a testing using a script, so this is a good time to actually show what the script looks like.  Here's it is.  It's pretty straightforward so rather than explain it in detail here, take a read through it.  Note that lines that begin with "***#***" are comments that are ignored by Engage-Cmd.
 
-Copy and paste this content into a file named "***test-1.engagescript***".
+Copy and paste this content into a file named "```test-1.engagescript```".
 ```
 # Engage Test Script
 
@@ -237,7 +237,7 @@ set pttcount 0
 ## Running It In Multicast Mode
 Now that we have everything in place, we can get going with our test.  This is pretty straight-forward.
 
-Make sure that you have the correct binaries for the platform you're running on - you can get these from the "***bin***" folder on the RTS Github public repository, place them in the same directory as the files you saved above, and run the following:
+Make sure that you have the correct binaries for the platform you're running on - you can get these from the "```bin```" folder on the RTS Github public repository, place them in the same directory as the files you saved above, and run the following:
 ```shell
 ./engage-cmd -ep:test-policy.json -mission:test-mission.json -script:test-1.engagescript
 ```
@@ -365,7 +365,7 @@ Hopefully everything worked great for you.  Now, if you want to connect through 
 ./engage-cmd -ep:test-policy.json -mission:test-mission.json -rp:test-rp.json -script:test-1.engagescript
 ```
 
-Here's the sample from that MacBook Pro as an example.  You'll notice some errors reported about not being able to connect to "rallypoint.example.com".  That's because the "***test-rp.json***" file is not pointed to a valid Rallypoint host name.  You should not see this if you've entered all the info needed correctly.
+Here's the sample from that MacBook Pro as an example.  You'll notice some errors reported about not being able to connect to "rallypoint.example.com".  That's because the "```test-rp.json```" file is not pointed to a valid Rallypoint host name.  You should not see this if you've entered all the info needed correctly.
 
 ```shell
 My-MacBook-Pro:tmp dev$ ./engage-cmd -ep:test-policy.json -mission:test-mission.json -rp:test-rp.json -script:test-1.engagescript
@@ -480,7 +480,7 @@ My-MacBook-Pro:tmp dev$
 ```
 
 # Reducing Logging Output
-Here at Rally Tactical we like our software to tell us what it's doing.  So the logging output our code produces is quite substantial (as you can see from the example above).  While this is all terrific for us RTS folks, you might not too terribly interested in seeing all this stuff scroll by.  So, you can change the logging level simply by setting an environment variable named "***ENGAGE_LOG_LEVEL***".  This level is defined as 0 (Fatal Errors), 1 (Errors), 2 (Warnings), 3 (Information) and, 4 (Debugging).  The default is 4 (Debugging).  If you only want to see warnings, errors, and fatal errors, set the level to 2.  To see informational output (and skip all the debugging stuff), set the level to 3.
+Here at Rally Tactical we like our software to tell us what it's doing.  So the logging output our code produces is quite substantial (as you can see from the example above).  While this is all terrific for us RTS folks, you might not be too terribly interested in seeing all this stuff scroll by.  So, you can change the logging level simply by setting an environment variable named "```ENGAGE_LOG_LEVEL```".  This level is defined as 0 (Fatal Errors), 1 (Errors), 2 (Warnings), 3 (Information) and, 4 (Debugging).  The default is 4 (Debugging).  If you only want to see warnings, errors, and fatal errors, set the level to 2.  To see informational output (and skip all the debugging stuff), set the level to 3.
 
 For example if we want to see informational, warnings, errors, and fatal errors only (i.e. no debugging):
 
@@ -554,3 +554,95 @@ D/EngageMain: on_ENGAGE_GROUP_TX_STARTED: {c568debe-dcd6-45ce-bcd0-84be0114af8f}
 ^C
 My-MacBook-Pro:tmp dev$ 
 ```
+# The Engage-Cmd Scripting Language
+As mentioned, the scripting language supported by engage-cmd is simple by design and designed specifically for automating operations in engage-cmd.  In other words, it is not a full-feature language but rather a means for replay common operations repetively for purposes of quality assurance and developer testing.
+
+## Pre-defined Variables
+Pre-defined variables are values provided by engage-cmd and available to the script.  These are:
+|Variable|Description|
+|-|-|
+|@MISSION_OVERALL_GROUP_COUNT|Total number of groups (audio, control, & raw types) in the mission configuration|
+|@MISSION_AUDIO_GROUP_COUNT|Number of audio groups|
+|@MISSION_CONTROL_GROUP_COUNT|Number of control groups|
+|@MISSION_RAW_GROUP_COUNT|Number of raw groups|
+
+## Script Variables
+Variables only store ```integer``` values and may be referenced anywhere in the script.  All variables are scoped globally - i.e. there is no concept of variable scoping.  Only basic operations on variables are supported including value assignment via the ```set``` instruction, addition via the ```add``` instruction, and subtraction via the ```sub``` instruction.
+
+### Assignment
+For example, to set a variable named "```counter```" to a value of 42, the instruction is:
+```
+set counter 42
+```
+
+You can also assign a random positive value within a specific range starting at zero to a variable by using the ```set``` instruction but preceding the operand value with "```r```".  For example: to assign a random number between 1 and 500:
+```
+set counter r500
+```
+
+### Addition
+Adding to a variable is done using the ```add``` instructions.  For example:
+```
+add counter 37
+```
+... will add 37 to ```counter```.
+
+### Subtraction
+Subtracting is similar.  For example:
+```
+sub counter 16
+```
+... will subtract 16 from ```counter```.
+
+### Testing Variable Values
+In lieu of conditional statements (such as "```if```"), engage-cmd's scripting language supports a simple test/goto control flow.  For example, consider the little script below.  Here we start out by setting a variable named ```counter``` to 0.  We then enter a loop of sorts which is built using goto statements that instruct engage-cmd to jump to "labels" (names that start with ":").  This loop simply adds 1 to ```counter``` on each iteration of the loop and jumps to the "```all_done```" label when ```counter``` reaches 100.  Before it reaches 100, though, we would print out "Hello World - iteration number " followed by the current value of ```counter``` (referenced with the notation "```${variable_name}```").  We'd then sleep (pause) for 1,000 milliseconds, and go back to the "```start```" label.
+```
+set counter 0
+
+:start
+    add counter 1
+    on counter 100 goto all_done
+    message.debug Hello world - iteration number ${counter}
+    sleep 1000
+    goto start
+
+:all_done
+
+```
+
+## Instructions
+
+|Instruction|Format|Description|Example|
+|-|-|-|-|
+|message.debug|message.debug ```message to be printed```|Displays a message at logging level debug|```message.debug Hello world```|
+|message.info|message.info ```message to be printed```|Displays a message at logging level informational|```message.info Hello world```|
+|message.warn|message.warn ```message to be printed```|Displays a message at logging level warning|```message.warn Hello world```|
+|message.error|message.error ```message to be printed```|Displays a message at logging level error|```message.error Hello world```|
+|message.fatal|message.fatal ```message to be printed```|Displays a message at logging level fatal|```message.fatal Hello world```|
+|cls||Clears the screen||
+|endscript||Ends the script and returns control to the engage-cmd prompt||
+|goto|goto ```label```|Transfers script control to the named label|```goto myPttLoopStart```|
+|sleep|sleep ```milliseconds```|Pauses operation for a period of time|```sleep 2500```|
+|create|create ```group_index```|Creates the group resource in Engage for the group at position ```group_index``` in the mission file|```create 3```|
+|createupto|createupto ```group_index```|Creates all groups up to and including ```group_index``` in the mission file|```createupto 5```|
+|delete|delete ```group_index```|Delete group ```group_index```|```delete 3```|
+|join|join ```group_index```|Join group ```group_index```|```join 3```|
+|joinupto|joinupto ```group_index```|Joins all groups up to and including ```group_index``` in the mission file|```joinupto 5```|
+|leave|leave ```group_index```|Leave group ```group_index```|```leave 3```|
+|begintx|begintx ```group_index```|Begin audio transmission on ```group_index```|```begintx 3```|
+|endtx|endtx ```group_index```|Ends audio transmission on ```group_index```|```endtx 3```|
+|muterx|muterx ```group_index```|Mutes inbound audio on ```group_index```|```muterx 3```|
+|unmuterx|unmuterx ```group_index```|Unmutes inbound audio on ```group_index```|```unmuterx 3```|
+|mutetx|mutetx ```group_index```|Mutes captured microphone audio on ```group_index```|```mutetx 3```|
+|unmutetx|unmutetx ```group_index```|Unmtes captured microphone audio on ```group_index```|```unmutetx 3```|
+|enginestart|enginestart|Starts the Engage Engine|enginestart|
+|enginestop|enginestop|Stops the Engage Engine|enginestop|
+
+set
+add
+sub
+onequal
+onless
+ongreater
+waitforengine
+waitforgroup

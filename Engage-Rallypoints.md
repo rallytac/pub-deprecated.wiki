@@ -904,9 +904,9 @@ Plus ... there's a cool bonus here ...  When Rallypoints first connect to each o
 
 And, of course, we can turn this upside down and allow all groups *except* some specific ones by simply setting ``includeElements`` to ``false`` - thereby blacklisting those group identifiers.
 
-> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any group identifiers; you are effectively turning off all group-related operations.  And, because the Rallypoint's function is to provide packet routing for groups, this will basically make it a dead entity.  Hence, if this issue is encountered at startup, the Rallypoint will log a fatl error and abort.
+> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any group identifiers; you are effectively turning off all group-related operations.  And, because the Rallypoint's function is to provide packet routing for groups, this will basically make it a dead entity.  Hence, if this issue is encountered at startup, the Rallypoint will log a fatal error and abort.
 
->Also ... this stuff has bearing on ``staticReflectors`` as well.  If you setup static reflection on a Rallypoint, and you're using retrictions, Make sure that the static reflector's multicast addressing is included in your ``multicastRestrictions`` (or at least not excluded from your ``multicastRestrictions``).  Similarly, make sure that you'll be allowing the group IDs in ``groupRestrictions``.
+>Also ... this stuff has bearing on ``staticReflectors`` as well.  If you setup static reflection on a Rallypoint, and you're using restrictions, make sure that the static reflector's multicast addressing is included in your ``multicastRestrictions`` (or at least not excluded from your ``multicastRestrictions``).  Similarly, make sure that you'll be allowing the group IDs in ``groupRestrictions``.
 
 # Monitoring
 Every organization has policies that dictate how services such as Rallypoints should be monitored.  We've tried to be as flexible as possible to allow for that.  And will provide examples for different environments as they come to light.

@@ -1,15 +1,48 @@
 Engage uses multicast capabilities inherent your network to provide a transport mechanism between Engines (and therefore the users of those Engines.). However, what if your network doesn't support multicast or, often the case, you need to communicate over someone else's network - such as the Internet?
 
-That's where Engage Rallypoints come in.
+That's where Engage Rallypoints come in. 
 
 Engage's Rallypoints are small, super-fast, packet routers designed to securely forward packets between Engage Engines that are unable to communicate with each other over multicast.  So, in our case of where Engage users need to speak with each other over something like the Internet, Rallypoints provide the means to do so.
 
-****
-# IMPORTANT!
-In this document we're going to be talking about X.509 certificates quote a bit. So we want to take a moment to stress something.
-
-It is vitally important that you safeguard access to your certificate files and, in particular, private keys.  While certificates are ultimately public, private keys are just that - *PRIVATE*.  Make sure that *only* your Rallypoint and other authorized users and entities have access to these files.
-****
+- [Prerequisites](#prerequisites)
+  - [Operating System](#operating-system)
+  - [IP Ports](#ip-ports)
+    - [TCP](#tcp)
+    - [UDP](#udp)
+- [Installation](#installation)
+    - [Prepackaged](#prepackaged)
+    - [Manual Installation](#manual-installation)
+      - [Manual Daemon Configuration](#manual-daemon-configuration)
+- [Operation](#operation)
+    - [Monitoring](#monitoring)
+      - [Logging](#logging)
+      - [Status Report](#status-report)
+- [Configuration](#configuration)
+  - [root](#root)
+  - [limits](#limits)
+  - [statusReport](#statusreport)
+  - [linkGraph](#linkgraph)
+  - [externalHealthCheckResponder](#externalhealthcheckresponder)
+  - [certificate](#certificate)
+  - [tls](#tls)
+  - [txOptions](#txoptions)
+  - [multicastTxOptions](#multicasttxoptions)
+  - [multicastRestrictions](#multicastrestrictions)
+  - [groupRestrictions](#grouprestrictions)
+  - [staticReflectors](#staticreflectors)
+- [Meshing](#meshing)
+  - [Configuration](#configuration-1)
+    - [peers](#peers)
+- [Multicast Reflection](#multicast-reflection)
+  - [Simple, Local Reflection](#simple-local-reflection)
+  - [Getting A Little More Sophisticated](#getting-a-little-more-sophisticated)
+  - [Static Reflection](#static-reflection)
+  - [Connecting Into A Mesh](#connecting-into-a-mesh)
+- [Whitelisting And Blacklisting Using Restrictions](#whitelisting-and-blacklisting-using-restrictions)
+  - [Multicast Restrictions](#multicast-restrictions)
+  - [Group Restrictions](#group-restrictions)
+- [Monitoring](#monitoring-1)
+  - [Bash script for periodic status display](#bash-script-for-periodic-status-display)
 
 # Prerequisites
 ## Operating System
@@ -223,6 +256,10 @@ As a matter of interest, though, is the ``queue/ops/rate`` element.  This indica
 # Configuration
 
 Now that you've seen how to install the software, operate it, and monitor it; it's a good idea to get into how you actually *configure* it.  Here goes ...
+
+>We want to take a moment to stress something.
+>
+>It is vitally important that you safeguard access to your X.509 certificate files and, in particular, private keys.  While certificates are ultimately public, private keys are just that - *PRIVATE*.  Make sure that *only* your Rallypoint and other authorized users and entities have access to these files.
 
 As you've probably guess by now, a Rallypoint is configured using a JSON file that it looks for at ``/etc/rallypointd/rallypointd_conf.json`` or one that is specified at the command line with the ``-cfg`` argument.
 
@@ -627,10 +664,254 @@ This is an array of peer objects, each describing an individual peer in the mesh
 * ``certificate`` allows you to specify a particular X.509 certificate and private key for this peer - i.e. not use the default.
 
 
-## Monitoring
+# Multicast Reflection
+As we saw above in [Meshing](#meshing), a Rallypoint has the ability to connect to the local multicast network to use that network as a backbone for passing traffic between the nodes in the mesh.  Well, that's not where it ends.  In fact, the Rallypoint can forward *any* type of traffic on multicast.  And this is especially useful when you want to exchange traffic between unicast endpoints (such as Engage Engines and other Rallypoints) and multicast endpoints.
+
+But before we get into that, let's quickly remind ourselves that Engage entities (such as mobile and desktop apps) can exchange multicast voice traffic with non-Engage entities - provided those entities support industry standard protocols such as RTP and CODECS such as G.711, AMR, and so on.
+
+A classic use-case is when you have an entity such as a two-way radio gateway that "speaks" multicast and you and need Engage entities to talk to that system.  This is easily accomplished by setting up a group on Engage to use the codec the gateway is configured for and to use the same multicast IP address and port configured on the gateway.  Assuming the multicast flows cleanly between the gateway and the clients (generally because they're all on the same network), all works fine.
+
+So, something like the following where we have three Engage "clients" (c1, c2, and c3) on the same multicast network as the gateway.  And the gateway is configured to forward  a single talk group/channel/frequency on the radio system to bi-directional multicast at 234.5.6.7 with a port number of 15000 over standard RTP. And the gateway is configured to use a CODEC that Engage supports - in this case, G.711 ulaw.  (We'll also assume that the gateway is not performing encryption of the RTP traffic (which is pretty typical these days.)
+
+```
+           multicast network
+-------------------------------------
+        ^              ^   ^    ^  
+        |              |   |    |
+        v              v   v    v
+   +---------+        c1   c2   c3  
+   | gateway |          
+   +---------+          
+        ^               
+        |               
+        v
+ +--------------+
+ | radio system |
+ +--------------+
+```
+
+Alright, that's pretty straightforward - we're really just matching CODECs and multicast addressing with the gateway.  All's good.
+
+>Something to be aware of, though, is that under the covers Engage is using a *group ID* associated with that group.  Keep this in mind for later on.
+
+## Simple, Local Reflection
+Let's contrive this example a little more and say that we *DON'T* want our Engage users (c1,c2,c3) on the multicast.  Rather, we want them to connect over unicast to a Rallypoint which is on the multicast network with the gateway. 
+
+>Actually, while seemingly contrived, this is not entirely unlikely as these client devices may be unable to join multicast networks (even though they're local) because of an older operating system, administrative policy, etc.
+
+So, we want something like this:
+
+```
+           multicast network
+-------------------------------------
+        ^                    ^
+        |                    |
+        v                    v
+   +---------+          +---------+
+   | gateway |          |         | <---------> c1
+   +---------+          |   rp    | <---------> c2
+        ^               |         | <---------> c3
+        |               +---------+
+        v
+ +--------------+
+ | radio system |
+ +--------------+
+```
+
+Also, pretty straightforward except for ... How does the Rallypoint know what multicast and port to use?  And what Engage group does that map to?
+
+Well, the Rallypoint can "learn" from the clients!  That's right - when a client connects to the Rallypoint and registers for a group, it passes multicast info along with that registration.  (Remember the client was configured earlier with the multicast info.)  If the Rallypoint has been configured to allow multicast forwarding, and forwarding is permitted for the address and port pairing (see below), the Rallypoint will setup a "reflector".  The reflector is simply a construct on the Rallypoint that "reflects" unicast traffic from clients (and other Rallypoints) to the multicast - and vis-a-versa.
+
+So ... when the first client connects (let's say c1), the Rallypoint automatically sets up a reflector to the local multicast and keeps it going until all references to it go away.  Subsequent registrations (say from c2 and c3) will not result in additional reflectors being setup - the Rallypoint will already have it.  Once all clients that are "interested" in that group (and by association, the multicast) have disconnected; the reflector is stopped.
+
+Pretty cool huh!?  You don't really need to do too much on the Rallypoint to make this magic happen - other than to allow multicast reflection (which is disabled by default due to security and bandwidth utilization considerations).
+
+But ... bear in mind that you do need to be using the same group ID on all the clients.  You cannot have different groups that use the same multicast addresses and ports.  Each of those may be able talk to the radio system, but they won't talk to each other!
+
+## Getting A Little More Sophisticated
+
+What's that you say? Your Engage clients are *OUTSIDE* the corporate network on the Internet but need to talk to your radio system?  Hmm, how could we possibly make that happen ... !?
+
+Pretty easy in fact.  Have exactly the same setup as before but this time make sure that your clients outside the corporate network have access to the Rallypoint through your firewall.  You can do this by putting your Rallypoint in a DMZ zone with only in the inbound TCP port for Rallypoint connections allowed from the outside world and assign that inbound to the ``interfaceName`` setting in your Rallypoint configuration file, and set ``multicastInterfaceName`` in the configuration to bind to a different NIC.  Or you could have them on the same NIC, or you can setup your Rallypoint to connect to an external Rallypoint that  clients connect to and are then proxied to the Rallypoint on the multicast.  Basically, there's a number of ways to do this.  But, right now we'll go with the first one where we assume the clients have access through the firewall to the Rallpoint as depicted below.
+
+```
+                                     firewall
+      internal network                  |
+           multicast network            |  internet
+-------------------------------------   |
+        ^                    ^          |
+        |                    |          |
+        v                    v          |
+   +---------+          +---------+     |
+   | gateway |          |         | <--------> c1
+   +---------+          |   rp    | <--------> c2
+        ^               |         | <--------> c3
+        |               +---------+     |
+        v                               |
+ +--------------+                       |
+ | radio system |                       |
+ +--------------+                       |
+                                        |
+```
+Now, in the same way that things worked when the clients were *inside* the corporate network, it works when the clients are *outside* - no changes necessary from what we learnt before.
+
+## Static Reflection
+We're doing well but now we want to get away from the clients knowing anything about multicast addressing on the LMR network.  That's a real pain to manage - particularly if we have tons of these gateway setups all over the world.  What we want here is for only the Rallpoint to know about multicast addressing and leave the clients to simply configure a group that the Rallypoint maps to the local multicast. So ... we have to "teach" the Rallypoint a little.  And we do that using the ``staticReflectors`` section of the Rallypoint configuration.
+
+We're going to need the multicast address and port (obviously) as well as the ID that the group has been assigned by the person or entity that creates the group configuration distributed to our clients.  This is a little tricky and varies with different vendors' implementations of the Engage system.  For our purposes, though, we'll assume we know that the group ID is ``{1e351ac4-7915-4144-9545-82d60c9cfe4e}``.
+
+Once we have this information, we edit the Rallypoint's configuration file and modify the ``staticReflectors`` section as follows:
+
+```javascript
+   .
+   .
+   "staticReflectors": 
+   [
+      {
+         "id":"{1e351ac4-7915-4144-9545-82d60c9cfe4e}",
+         "rx":
+         {
+            "address":"234.5.6.7",
+            "port":15000
+         },
+         "tx":
+         {
+            "address":"234.5.6.7",
+            "port":15000
+         }
+      }
+   ]
+   .
+   .
+```
+Now, we'll restart the Rallypoint. The reflector will be setup for the group identified as ``{1e351ac4-7915-4144-9545-82d60c9cfe4e}`` and will stay active for the lifetime of the Rallypoint.  Any clients registering for ``{1e351ac4-7915-4144-9545-82d60c9cfe4e}`` will receive traffic for that group from other clients as well as from the multicast.  Also, traffic from clients will be sent to the multicast as well.
+
+Architecturally, this looks exactly the same as the previous diagram.  The only difference is that the Rallypoint knows about the multicast at startup time, rather than only when "learning" about it when the first client connects.
+
+## Connecting Into A Mesh
+All this is good and well and works fine for simple implementations.  But what if we want to get even more sophisticated and connect our statically reflecting Rallypoint into a core Rallypoint mesh and make the multicast traffic available to clients connecting into that mesh.
+
+Well, that functionality comes free with the setup we've just made.  Simply point the Rallypoint to the mesh and connect the clients to the mesh instead.  Your Engage Engines and Rallypoints will work together to deliver the traffic to where its needed - and nobody except the "local" Rallypoint needs to know anything about the gateway's multicast setup.
+
+You can easily build something like this where you have two (or more) radio systems, each with their own gateway on their own metwork and their own multicast addressing.  Each radio system (``radio 01`` and ``radio 02``) would be different groups as far as the clients (c1, c2, and c3) goes - with a seperate group ID for each of course.  On each Rallypoint (``rp01`` and ``rp02``) you'd setup a static reflector just for that local radio system and mark each Rallypoint as being a "mesh leaf" by setting its ``isMeshLeaf`` setting to true.  On each Rallypoint you'd peer it into the cloud mesh in much the sme way that you'd setup the core peers in the mesh as described above.  But, instead of your Rallpoint peering to each of your core mesh Rallypoints, you'd simply peer it to your load balancer fronting the core mesh.  Everything else will be automatically taken care of.
+```
+---------------------------------
+        ^               ^
+        |               |
+        v               v
+   +---------+     +---------+
+   | gateway |     |   leaf  |
+   +---------+     |   rp01  |<--------------+
+        ^          |         |               |
+        |          +---------+               |
+        v                                    |
+ +--------------+                            |
+ | radio 01     |                            v
+ +--------------+                       +---------+ 
+                                        |         | <----> c1
+                                        | cloud   | <----> c1                                        
+                                        | mesh    | <----> c1
+                                        |         |
+                                        +---------+
+                                             ^
+---------------------------------            |
+        ^               ^                    |
+        |               |                    |
+        v               v                    |
+   +---------+     +---------+               |
+   | gateway |     |   leaf  |               |
+   +---------+     |   rp02  | <-------------+
+        ^          |         |
+        |          +---------+
+        v                       
+ +--------------+
+ | radio 02     |
+ +--------------+
+
+```
+>Its very important that you set your "local" Rallypoint as a mesh leaf using the ``isMeshLeaf`` property.  If you don't, the core mesh will not forward traffic as expected and you may experience one-way traffic flow.
+
+# Whitelisting And Blacklisting Using Restrictions
+To further optimize operation, reduce bandwidth utilization, and guard against potential security threats; Rallypoints have the notion of "restrictions".  A restriction is simply a rule that governs how the Rallypoint is to allow (or disallow) access to something.
+
+In the case of multicasts, we can specify which multicast addresses and ports are to be allowed for use - by setting ``includeElements`` in the JSON object to ``true``.  That way, the Rallypoint will *only* allow those multicasts to operate.  Conversely, if we want to allow all multicasts *except* for some very specific ones, we set ``includeElements``  to ``false`` in the JSON and list the multicasts we want excluded.
+
+In the same way, we can place restrictions on which group IDs are either specifically allowed on a Rallypoiint, or *not* allowed.
+
+## Multicast Restrictions
+In our example JSON above, we had the following:
+```javascript
+   .
+   .
+   "multicastRestrictions": 
+   {
+      "includeElements":true,
+      "elements":
+      [
+         {
+            "rx": 
+            {
+               "address":"234.1.2.3",
+               "port":25000
+            },
+            "tx": 
+            {
+               "address":"234.1.2.3",
+               "port":25000
+            }
+         },
+
+         {
+            "rx": 
+            {
+               "address":"234.5.6.7",
+               "port":17222
+            },
+            "tx": 
+            {
+               "address":"234.5.6.7",
+               "port":17222
+            }
+         }
+      ]
+   },
+   .
+   .
+```
+What we've done here is to tell the Rallypoint that we *ONLY* want to allow multicasting for ``234.1.2.3:25000`` and ``234.5.6.7:17222``.  All other multicasting attempts will fail.  We did this by setting ``includeElements`` to ``true``.  Pretty simple - huh!  Now, if we rather wanted to allow all multicasting *EXCEPT* for these, we'd simply set ``includeElements`` to ``false``.
+> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any multicasts; you are effectively turning off all multicasting.  The Rallypoint will log a warning for this at startup but, as this is not a critical issue, will continue execution. 
+
+## Group Restrictions
+In much the same way as we define retrictions for multicasting, we can do the same with group IDs.  As per the example:
+```javascript
+   .
+   .
+    "groupRestrictions":
+   {
+      "includeElements":true,
+      "elements":
+      [
+         "{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}",
+         "{b7694a4f-9724-44a6-ae57-c63232ad1f57}"
+      ]
+   },
+   .
+   .
+```
+Here we're instructing the Rallypoint that the *ONLY* group IDs allowed on this Rallypoint are ``{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}`` and ``{b7694a4f-9724-44a6-ae57-c63232ad1f57}``.  Attempts by Engage clients to register for any other stream will be denied.  Also, any other Rallypoint peer attempting to register for any group ID other than the ones specified will also be denied.
+
+Plus ... there's a cool bonus here ...  When Rallypoints first connect to each other, they include their group restrictions in the initial handshake.  This allows these peers to filter the registrations they convey across a Rallypoint mesh - greatly reducing bandwidth utilization and operational overhead.
+
+And, of course, we can turn this upside down and allow all groups *except* some specific ones by simply setting ``includeElements`` to ``false`` - thereby blacklisting those group identifiers.
+
+> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any group identifiers; you are effectively turning off all group-related operations.  And, because the Rallypoint's function is to provide packet routing for groups, this will basically make it a dead entity.  Hence, if this issue is encountered at startup, the Rallypoint will log a fatl error and abort.
+
+>Also ... this stuff has bearing on ``staticReflectors`` as well.  If you setup static reflection on a Rallypoint, and you're using retrictions, Make sure that the static reflector's multicast addressing is included in your ``multicastRestrictions`` (or at least not excluded from your ``multicastRestrictions``).  Similarly, make sure that you'll be allowing the group IDs in ``groupRestrictions``.
+
+# Monitoring
 Every organization has policies that dictate how services such as Rallypoints should be monitored.  We've tried to be as flexible as possible to allow for that.  And will provide examples for different environments as they come to light.
 
-### Bash script for periodic status display
+## Bash script for periodic status display
 Here's a script we developed for a Rallypoint mesh residing in Amazon Web Services.  Feel free to use it in your environment.
 
 ```shell
@@ -874,247 +1155,3 @@ Copyright (c) 2020 Rally Tactical Systems, Inc.
   Fri Mar 20 02:28:46 UTC 2020     08:22:20         32       2114       0.97         31          1          5     728467   27291089          0        172     889499      55.13       7.00
   Fri Mar 20 02:29:16 UTC 2020     08:22:50         38       2120       0.93         37          1          5     730261   27353807          0        172     891498      66.63       7.01
 ````
-
-# Multicast Reflection
-As we saw above in [Meshing](#meshing), a Rallypoint has the ability to connect to the local multicast network to use that network as a backbone for passing traffic between the nodes in the mesh.  Well, that's not where it ends.  In fact, the Rallypoint can forward *any* type of traffic on multicast.  And this is especially useful when you want to exchange traffic between unicast endpoints (such as Engage Engines and other Rallypoints) and multicast endpoints.
-
-But before we get into that, let's quickly remind ourselves that Engage entities (such as mobile and desktop apps) can exchange multicast voice traffic with non-Engage entities - provided those entities support industry standard protocols such as RTP and CODECS such as G.711, AMR, and so on.
-
-A classic use-case is when you have an entity such as a two-way radio gateway that "speaks" multicast and you and need Engage entities to talk to that system.  This is easily accomplished by setting up a group on Engage to use the codec the gateway is configured for and to use the same multicast IP address and port configured on the gateway.  Assuming the multicast flows cleanly between the gateway and the clients (generally because they're all on the same network), all works fine.
-
-So, something like the following where we have three Engage "clients" (c1, c2, and c3) on the same multicast network as the gateway.  And the gateway is configured to forward  a single talk group/channel/frequency on the radio system to bi-directional multicast at 234.5.6.7 with a port number of 15000 over standard RTP. And the gateway is configured to use a CODEC that Engage supports - in this case, G.711 ulaw.  (We'll also assume that the gateway is not performing encryption of the RTP traffic (which is pretty typical these days.)
-
-```
-           multicast network
--------------------------------------
-        ^              ^   ^    ^  
-        |              |   |    |
-        v              v   v    v
-   +---------+        c1   c2   c3  
-   | gateway |          
-   +---------+          
-        ^               
-        |               
-        v
- +--------------+
- | radio system |
- +--------------+
-```
-
-Alright, that's pretty straightforward - we're really just matching CODECs and multicast addressing with the gateway.  All's good.
-
->Something to be aware of, though, is that under the covers Engage is using a *group ID* associated with that group.  Keep this in mind for later on.
-
-## Simple, Local Reflection
-Let's contrive this example a little more and say that we *DON'T* want our Engage users (c1,c2,c3) on the multicast.  Rather, we want them to connect over unicast to a Rallypoint which is on the multicast network with the gateway. 
-
->Actually, while seemingly contrived, this is not entirely unlikely as these client devices may be unable to join multicast networks (even though they're local) because of an older operating system, administrative policy, etc.
-
-So, we want something like this:
-
-```
-           multicast network
--------------------------------------
-        ^                    ^
-        |                    |
-        v                    v
-   +---------+          +---------+
-   | gateway |          |         | <---------> c1
-   +---------+          |   rp    | <---------> c2
-        ^               |         | <---------> c3
-        |               +---------+
-        v
- +--------------+
- | radio system |
- +--------------+
-```
-
-Also, pretty straightforward except for ... How does the Rallypoint know what multicast and port to use?  And what Engage group does that map to?
-
-Well, the Rallypoint can "learn" from the clients!  That's right - when a client connects to the Rallypoint and registers for a group, it passes multicast info along with that registration.  (Remember the client was configured earlier with the multicast info.)  If the Rallypoint has been configured to allow multicast forwarding, and forwarding is permitted for the address and port pairing (see below), the Rallypoint will setup a "reflector".  The reflector is simply a construct on the Rallypoint that "reflects" unicast traffic from clients (and other Rallypoints) to the multicast - and vis-a-versa.
-
-So ... when the first client connects (let's say c1), the Rallypoint automatically sets up a reflector to the local multicast and keeps it going until all references to it go away.  Subsequent registrations (say from c2 and c3) will not result in additional reflectors being setup - the Rallypoint will already have it.  Once all clients that are "interested" in that group (and by association, the multicast) have disconnected; the reflector is stopped.
-
-Pretty cool huh!?  You don't really need to do too much on the Rallypoint to make this magic happen - other than to allow multicast reflection (which is disabled by default due to security and bandwidth utilization considerations).
-
-But ... bear in mind that you do need to be using the same group ID on all the clients.  You cannot have different groups that use the same multicast addresses and ports.  Each of those may be able talk to the radio system, but they won't talk to each other!
-
-## Getting A Little More Sophisticated
-
-What's that you say? Your Engage clients are *OUTSIDE* the corporate network on the Internet but need to talk to your radio system?  Hmm, how could we possibly make that happen ... !?
-
-Pretty easy in fact.  Have exactly the same setup as before but this time make sure that your clients outside the corporate network have access to the Rallypoint through your firewall.  You can do this by putting your Rallypoint in a DMZ zone with only in the inbound TCP port for Rallypoint connections allowed from the outside world and assign that inbound to the ``interfaceName`` setting in your Rallypoint configuration file, and set ``multicastInterfaceName`` in the configuration to bind to a different NIC.  Or you could have them on the same NIC, or you can setup your Rallypoint to connect to an external Rallypoint that  clients connect to and are then proxied to the Rallypoint on the multicast.  Basically, there's a number of ways to do this.  But, right now we'll go with the first one where we assume the clients have access through the firewall to the Rallpoint as depicted below.
-
-```
-                                     firewall
-      internal network                  |
-           multicast network            |  internet
--------------------------------------   |
-        ^                    ^          |
-        |                    |          |
-        v                    v          |
-   +---------+          +---------+     |
-   | gateway |          |         | <--------> c1
-   +---------+          |   rp    | <--------> c2
-        ^               |         | <--------> c3
-        |               +---------+     |
-        v                               |
- +--------------+                       |
- | radio system |                       |
- +--------------+                       |
-                                        |
-```
-Now, in the same way that things worked when the clients were *inside* the corporate network, it works when the clients are *outside* - no changes necessary from what we learnt before.
-
-## Static Reflection
-We're doing well but now we want to get away from the clients knowing anything about multicast addressing on the LMR network.  That's a real pain to manage - particularly if we have tons of these gateway setups all over the world.  What we want here is for only the Rallpoint to know about multicast addressing and leave the clients to simply configure a group that the Rallypoint maps to the local multicast. So ... we have to "teach" the Rallypoint a little.  And we do that using the ``staticReflectors`` section of the Rallypoint configuration.
-
-We're going to need the multicast address and port (obviously) as well as the ID that the group has been assigned by the person or entity that creates the group configuration distributed to our clients.  This is a little tricky and varies with different vendors' implementations of the Engage system.  For our purposes, though, we'll assume we know that the group ID is ``{1e351ac4-7915-4144-9545-82d60c9cfe4e}``.
-
-Once we have this information, we edit the Rallypoint's configuration file and modify the ``staticReflectors`` section as follows:
-
-```javascript
-   .
-   .
-   "staticReflectors": 
-   [
-      {
-         "id":"{1e351ac4-7915-4144-9545-82d60c9cfe4e}",
-         "rx":
-         {
-            "address":"234.5.6.7",
-            "port":15000
-         },
-         "tx":
-         {
-            "address":"234.5.6.7",
-            "port":15000
-         }
-      }
-   ]
-   .
-   .
-```
-Now, we'll restart the Rallypoint. The reflector will be setup for the group identified as ``{1e351ac4-7915-4144-9545-82d60c9cfe4e}`` and will stay active for the lifetime of the Rallypoint.  Any clients registering for ``{1e351ac4-7915-4144-9545-82d60c9cfe4e}`` will receive traffic for that group from other clients as well as from the multicast.  Also, traffic from clients will be sent to the multicast as well.
-
-Architecturally, this looks exactly the same as the previous diagram.  The only difference is that the Rallypoint knows about the multicast at startup time, rather than only when "learning" about it when the first client connects.
-
-## Connecting Into A Mesh
-All this is good and well and works fine for simple implementations.  But what if we want to get even more sophisticated and connect our statically reflecting Rallypoint into a core Rallypoint mesh and make the multicast traffic available to clients connecting into that mesh.
-
-Well, that functionality comes free with the setup we've just made.  Simply point the Rallypoint to the mesh and connect the clients to the mesh instead.  Your Engage Engines and Rallypoints will work together to deliver the traffic to where its needed - and nobody except the "local" Rallypoint needs to know anything about the gateway's multicast setup.
-
-You can easily build something like this where you have two (or more) radio systems, each with their own gateway on their own metwork and their own multicast addressing.  Each radio system (``radio 01`` and ``radio 02``) would be different groups as far as the clients (c1, c2, and c3) goes - with a seperate group ID for each of course.  On each Rallypoint (``rp01`` and ``rp02``) you'd setup a static reflector just for that local radio system and mark each Rallypoint as being a "mesh leaf" by setting its ``isMeshLeaf`` setting to true.  On each Rallypoint you'd peer it into the cloud mesh in much the sme way that you'd setup the core peers in the mesh as described above.  But, instead of your Rallpoint peering to each of your core mesh Rallypoints, you'd simply peer it to your load balancer fronting the core mesh.  Everything else will be automatically taken care of.
-```
----------------------------------
-        ^               ^
-        |               |
-        v               v
-   +---------+     +---------+
-   | gateway |     |   leaf  |
-   +---------+     |   rp01  |<--------------+
-        ^          |         |               |
-        |          +---------+               |
-        v                                    |
- +--------------+                            |
- | radio 01     |                            v
- +--------------+                       +---------+ 
-                                        |         | <----> c1
-                                        | cloud   | <----> c1                                        
-                                        | mesh    | <----> c1
-                                        |         |
-                                        +---------+
-                                             ^
----------------------------------            |
-        ^               ^                    |
-        |               |                    |
-        v               v                    |
-   +---------+     +---------+               |
-   | gateway |     |   leaf  |               |
-   +---------+     |   rp02  | <-------------+
-        ^          |         |
-        |          +---------+
-        v                       
- +--------------+
- | radio 02     |
- +--------------+
-
-```
->Its very important that you set your "local" Rallypoint as a mesh leaf using the ``isMeshLeaf`` property.  If you don't, the core mesh will not forward traffic as expected and you may experience one-way traffic flow.
-
-## Whitelisting And Blacklisting Using Restrictions
-To further optimize operation, reduce bandwidth utilization, and guard against potential security threats; Rallypoints have the notion of "restrictions".  A restriction is simply a rule that governs how the Rallypoint is to allow (or disallow) access to something.
-
-In the case of multicasts, we can specify which multicast addresses and ports are to be allowed for use - by setting ``includeElements`` in the JSON object to ``true``.  That way, the Rallypoint will *only* allow those multicasts to operate.  Conversely, if we want to allow all multicasts *except* for some very specific ones, we set ``includeElements``  to ``false`` in the JSON and list the multicasts we want excluded.
-
-In the same way, we can place restrictions on which group IDs are either specifically allowed on a Rallypoiint, or *not* allowed.
-
-### Multicast Restrictions
-In our example JSON above, we had the following:
-```javascript
-   .
-   .
-   "multicastRestrictions": 
-   {
-      "includeElements":true,
-      "elements":
-      [
-         {
-            "rx": 
-            {
-               "address":"234.1.2.3",
-               "port":25000
-            },
-            "tx": 
-            {
-               "address":"234.1.2.3",
-               "port":25000
-            }
-         },
-
-         {
-            "rx": 
-            {
-               "address":"234.5.6.7",
-               "port":17222
-            },
-            "tx": 
-            {
-               "address":"234.5.6.7",
-               "port":17222
-            }
-         }
-      ]
-   },
-   .
-   .
-```
-What we've done here is to tell the Rallypoint that we *ONLY* want to allow multicasting for ``234.1.2.3:25000`` and ``234.5.6.7:17222``.  All other multicasting attempts will fail.  We did this by setting ``includeElements`` to ``true``.  Pretty simple - huh!  Now, if we rather wanted to allow all multicasting *EXCEPT* for these, we'd simply set ``includeElements`` to ``false``.
-> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any multicasts; you are effectively turning off all multicasting.  The Rallypoint will log a warning for this at startup but, as this is not a critical issue, will continue execution. 
-
-### Group Restrictions
-In much the same way as we define retrictions for multicasting, we can do the same with group IDs.  As per the example:
-```javascript
-   .
-   .
-    "groupRestrictions":
-   {
-      "includeElements":true,
-      "elements":
-      [
-         "{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}",
-         "{b7694a4f-9724-44a6-ae57-c63232ad1f57}"
-      ]
-   },
-   .
-   .
-```
-Here we're instructing the Rallypoint that the *ONLY* group IDs allowed on this Rallypoint are ``{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}`` and ``{b7694a4f-9724-44a6-ae57-c63232ad1f57}``.  Attempts by Engage clients to register for any other stream will be denied.  Also, any other Rallypoint peer attempting to register for any group ID other than the ones specified will also be denied.
-
-Plus ... there's a cool bonus here ...  When Rallypoints first connect to each other, they include their group restrictions in the initial handshake.  This allows these peers to filter the registrations they convey across a Rallypoint mesh - greatly reducing bandwidth utilization and operational overhead.
-
-And, of course, we can turn this upside down and allow all groups *except* some specific ones by simply setting ``includeElements`` to ``false`` - thereby blacklisting those group identifiers.
-
-> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any group identifiers; you are effectively turning off all group-related operations.  And, because the Rallypoint's function is to provide packet routing for groups, this will basically make it a dead entity.  Hence, if this issue is encountered at startup, the Rallypoint will log a fatl error and abort.
-
->Also ... this stuff has bearing on ``staticReflectors`` as well.  If you setup static reflection on a Rallypoint, and you're using retrictions, Make sure that the static reflector's multicast addressing is included in your ``multicastRestrictions`` (or at least not excluded from your ``multicastRestrictions``).  Similarly, make sure that you'll be allowing the group IDs in ``groupRestrictions``.

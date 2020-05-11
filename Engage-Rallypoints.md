@@ -237,6 +237,7 @@ Here's an example:
    "allowMulticastForwarding":false,
    "ioPools":-1,
    "allowPeerForwarding":false,
+   "isMeshLeaf":false,
    
    "certStoreFileName":"/etc/rallypointd/rallypointd.certstore",
    "certStorePasswordHex":"",
@@ -315,49 +316,48 @@ Here's an example:
       "ttl":1
    }   
 
-   "multicastWhitelist": 
-   [
-      {
-         "rx": 
+   "multicastRestrictions": 
+   {
+      "includeElements":true,
+      "elements":
+      [
          {
-            "address":"234.1.2.3",
-            "port":25000
+            "rx": 
+            {
+               "address":"234.1.2.3",
+               "port":25000
+            },
+            "tx": 
+            {
+               "address":"234.1.2.3",
+               "port":25000
+            }
          },
-         "tx": 
-         {
-            "address":"234.1.2.3",
-            "port":25000
-         }
-      },
-      {
-         "rx": 
-         {
-            "address":"234.5.6.7",
-            "port":17222
-         },
-         "tx": 
-         {
-            "address":"234.5.6.7",
-            "port":17222
-         }
-      }
-   ],
 
-   "multicastBlacklist": 
-   [
-      {
-         "rx": 
          {
-            "address":"236.17.17.1",
-            "port":38002
-         },
-         "tx": 
-         {
-            "address":"236.17.17.1",
-            "port":38002
+            "rx": 
+            {
+               "address":"234.5.6.7",
+               "port":17222
+            },
+            "tx": 
+            {
+               "address":"234.5.6.7",
+               "port":17222
+            }
          }
-      }
-   ],
+      ]
+   },
+
+   "groupRestrictions":
+   {
+      "includeElements":true,
+      "elements":
+      [
+         "{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}",
+         "{b7694a4f-9724-44a6-ae57-c63232ad1f57}"
+      ]
+   },
       
 	"staticReflectors": 
    [
@@ -409,6 +409,8 @@ The root of the configuration has a number of elements that key to the operation
 * ``ioPools`` indicates to the Rallypoint how many threads of parallel operation sould be setup for network I/O.  If you leave this blank or set it to ``-1``, the Rallypoint will setup 1 I/O pool per CPU.  (It's best to leave this element at -1 unless you have a very specific requirement to chage it).
 
 * ``allowPeerForwarding`` indicates whether unicast traffic received from Rallypoint peers in a mesh should be forwarded to other Rallypoints. ***This is an experimental feature at this time and should be left disabled unless you're fully aware of the implications of nasty things such as packet loops being created on your network.***
+
+* ``isMeshLeaf`` indicates whether the Rallypoint is a "leaf" hanging off a mesh or is part of the core mesh.  More on this further down in [Connecting Into A Mesh](#connecting-into-a-mesh).
 
 * ``certStoreFileName`` is the path to the certificate store to be used.  See [Engage Security](Engage-Security.md) for more information.
 
@@ -494,14 +496,18 @@ These settings have to do with how packets are sent from the Rallypoint over mul
 
 * ``ttl`` sets the IP Time-To-Live value for packets.  ***Be sure that you understand what changing the TTL value is for your multicast environment.***
 
-## multicastWhitelist
-An array of multicast addresses and associated ports that are "whitelisted" in the Rallypoint.  More on this later in the [Multicast Reflection](Multicast Reflection) section.
+## multicastRestrictions
+This object describes how multicast addresses are restricted.  You can either restrict multicast to only a set of elements, or exclude a set of elements.  More on this later in the [Multicast Reflection](#multicast-reflection) section.
+* ``includeElements`` indicates if the elements are to be treated as "included" akin to a whitelist or "excluded" akin to a blacklist.
+* ``elements`` is an array of objects that, each, describe a multicast address and port pairing for RX and TX.
 
-## multicastBlacklist
-Also an array of multicast addresses and associated ports like [multicastWhitelist](multicastWhitelist) but that are that are "blacklistlisted" in the Rallypoint.
+## groupRestrictions
+This object describes how group identifiers are restricted.  You can either restrict groups to only a set of elements, or exclude a set of elements.
+* ``includeElements`` indicates if the elements are to be treated as "included" akin to a whitelist or "excluded" akin to a blacklist.
+* ``elements`` is an array of strings - each being a valid Engage group ID.
 
 ## staticReflectors
-This is an array of multicast reflectors that need to be maintained for the lifetime of the Rallypoint process.  More on this later in the [Multicast Reflection](MulticastReflection) section.
+This is an array of multicast reflectors that need to be maintained for the lifetime of the Rallypoint process.  More on this later in the [Multicast Reflection](#multicast-reflection) section.
 
 # Meshing
 OK great, you've setup a Rallypoint and you have lots of users connecting to it.  But you're running our of CPU because you have thousands of users talking away like crazy.  Or, you have have groups of people in different parts of the world that need to connect to their own Rallypoints - but they all still want to communicate with each other.  Or, you have a need to provide additional Rallypoints for failover and redundancy purposes.  Or, something else ...
@@ -870,7 +876,7 @@ Copyright (c) 2020 Rally Tactical Systems, Inc.
 ````
 
 # Multicast Reflection
-As we saw above in [Meshing](Meshing), a Rallypoint has the ability to connect to the local multicast network to use that network as a backbone for passing traffic between the nodes in the mesh.  Well, that's not where it ends.  In fact, the Rallypoint can forward *any* type of traffic on multicast.  And this is especially useful when you want to exchange traffic between unicast endpoints (such as Engage Engines and other Rallypoints) and multicast endpoints.
+As we saw above in [Meshing](#meshing), a Rallypoint has the ability to connect to the local multicast network to use that network as a backbone for passing traffic between the nodes in the mesh.  Well, that's not where it ends.  In fact, the Rallypoint can forward *any* type of traffic on multicast.  And this is especially useful when you want to exchange traffic between unicast endpoints (such as Engage Engines and other Rallypoints) and multicast endpoints.
 
 But before we get into that, let's quickly remind ourselves that Engage entities (such as mobile and desktop apps) can exchange multicast voice traffic with non-Engage entities - provided those entities support industry standard protocols such as RTP and CODECS such as G.711, AMR, and so on.
 
@@ -1036,65 +1042,79 @@ You can easily build something like this where you have two (or more) radio syst
 ```
 >Its very important that you set your "local" Rallypoint as a mesh leaf using the ``isMeshLeaf`` property.  If you don't, the core mesh will not forward traffic as expected and you may experience one-way traffic flow.
 
-## Whitelisting and Blacklisting
-Finally on the subject of multicast forwarding; we need to discuss whitelisted and blacklisted multicasts.  These are simply ways in which to protect against undesired multicast forwarding where its not approoriate (in the case of blacklisting) or explicitly allowing on certain multicasts to operate (in the case of whitelisting).
+## Whitelisting And Blacklisting Using Restrictions
+To further optimize operation, reduce bandwidth utilization, and guard against potential security threats; Rallypoints have the notion of "restrictions".  A restriction is simply a rule that governs how the Rallypoint is to allow (or disallow) access to something.
 
-Let's explain this quickly...
+In the case of multicasts, we can specify which multicast addresses and ports are to be allowed for use - by setting ``includeElements`` in the JSON object to ``true``.  That way, the Rallypoint will *only* allow those multicasts to operate.  Conversely, if we want to allow all multicasts *except* for some very specific ones, we set ``includeElements``  to ``false`` in the JSON and list the multicasts we want excluded.
 
-When Rallypoints are peered with each other, they subscribe for groups based on the group's ID. Let's take the example of three Rallypoints (``A``, ``B``, and ``C``) connected to each other in a peering arrangement.  Now, let's say client ``c1`` connects to ``A`` and subscribes for group ID ``{1074a21f-a50a-4892-a2e9-bb2770221114}``.  What ``c1`` is telling ``A`` is "Please send me any traffic for group ``{1074a21f-a50a-4892-a2e9-bb2770221114}``".  ``A``, in turn, forwards that subscription to ``B`` and to ``C`` so that if clients connect to them, their traffic will be sent onward to ``A`` and from him to ``c1``.
+In the same way, we can place restrictions on which group IDs are either specifically allowed on a Rallypoiint, or *not* allowed.
 
-If ``c1`` happens to include multicast information in its registration request, that multicast information is passed along from ``A`` to ``B`` and ``C``.  Now, in our scenario, let's imagine that ``A`` is not configured for multicast forwarding but that ``B`` and ``C`` are.  What will happen without any administrative control is that ``B`` and ``C`` will setup multicast reflectors on their respective networks for the multicast addressing in the registration - whether that multicast information is meaningful on their networks or not.  (Let's say our multicast is for ``234.18.22.77`` with a port number of ``26050``.)
-
-But let's say that the multicast information is only meaningful to ``B`` and on ``C`` absolutely must *not* be used (maybe because that addressing on ``C``'s environment is someone else's multicast).  So we'll want to "whitelist" that multicastt on ``B`` and blacklist it on ``C`` as follows.
-
-In ``B``'s configuration:
+### Multicast Restrictions
+In our example JSON above, we had the following:
 ```javascript
    .
    .
-   "multicastWhitelist": 
-   [
-      {
-         "rx": 
+   "multicastRestrictions": 
+   {
+      "includeElements":true,
+      "elements":
+      [
          {
-            "address":"234.18.22.77",
-            "port":26050
+            "rx": 
+            {
+               "address":"234.1.2.3",
+               "port":25000
+            },
+            "tx": 
+            {
+               "address":"234.1.2.3",
+               "port":25000
+            }
          },
-         "tx": 
+
          {
-            "address":"234.18.22.77",
-            "port":26050
+            "rx": 
+            {
+               "address":"234.5.6.7",
+               "port":17222
+            },
+            "tx": 
+            {
+               "address":"234.5.6.7",
+               "port":17222
+            }
          }
-      }
-   ]
+      ]
+   },
    .
    .
 ```
+What we've done here is to tell the Rallypoint that we *ONLY* want to allow multicasting for ``234.1.2.3:25000`` and ``234.5.6.7:17222``.  All other multicasting attempts will fail.  We did this by setting ``includeElements`` to ``true``.  Pretty simple - huh!  Now, if we rather wanted to allow all multicasting *EXCEPT* for these, we'd simply set ``includeElements`` to ``false``.
+> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any multicasts; you are effectively turning off all multicasting.  The Rallypoint will log a warning for this at startup but, as this is not a critical issue, will continue execution. 
 
-In ``C``'s configuration:
+### Group Restrictions
+In much the same way as we define retrictions for multicasting, we can do the same with group IDs.  As per the example:
 ```javascript
    .
    .
-   "multicastBlacklist": 
-   [
-      {
-         "rx": 
-         {
-            "address":"234.18.22.77",
-            "port":26050
-         },
-         "tx": 
-         {
-            "address":"234.18.22.77",
-            "port":26050
-         }
-      }
-   ]
+    "groupRestrictions":
+   {
+      "includeElements":true,
+      "elements":
+      [
+         "{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}",
+         "{b7694a4f-9724-44a6-ae57-c63232ad1f57}"
+      ]
+   },
    .
    .
 ```
+Here we're instructing the Rallypoint that the *ONLY* group IDs allowed on this Rallypoint are ``{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}`` and ``{b7694a4f-9724-44a6-ae57-c63232ad1f57}``.  Attempts by Engage clients to register for any other stream will be denied.  Also, any other Rallypoint peer attempting to register for any group ID other than the ones specified will also be denied.
 
-Now, when ``B`` receives the registration - including the multicast info - it will check its whielist and find that it may join that multicast and proceed to join it.  On ``C``, though, it will receive the registration and see that it it blacklisted and will *not* join the multicast.
+Plus ... there's a cool bonus here ...  When Rallypoints first connect to each other, they include their group restrictions in the initial handshake.  This allows these peers to filter the registrations they convey across a Rallypoint mesh - greatly reducing bandwidth utilization and operational overhead.
 
->**NOTE:** If you don't have any entries for whitelisting or blacklisting, then all multicasts are accepted by the Rallypoint and joined if you've allowed multicast forwarding.
+And, of course, we can turn this upside down and allow all groups *except* some specific ones by simply setting ``includeElements`` to ``false`` - thereby blacklisting those group identifiers.
 
->This stuff has bearing on ``staticReflectors`` as well.  If you setup static reflection on a Rallypoint, and you're using white and black listing, Make sure that the static reflector's multicast addressing is included in your whitelist.
+> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any group identifiers; you are effectively turning off all group-related operations.  And, because the Rallypoint's function is to provide packet routing for groups, this will basically make it a dead entity.  Hence, if this issue is encountered at startup, the Rallypoint will log a fatl error and abort.
+
+>Also ... this stuff has bearing on ``staticReflectors`` as well.  If you setup static reflection on a Rallypoint, and you're using retrictions, Make sure that the static reflector's multicast addressing is included in your ``multicastRestrictions`` (or at least not excluded from your ``multicastRestrictions``).  Similarly, make sure that you'll be allowing the group IDs in ``groupRestrictions``.

@@ -355,7 +355,7 @@ Here's an example:
 
    "multicastRestrictions": 
    {
-      "includeElements":true,
+      "type":1,
       "elements":
       [
          {
@@ -388,7 +388,7 @@ Here's an example:
 
    "groupRestrictions":
    {
-      "includeElements":true,
+      "type":1,
       "elements":
       [
          "{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}",
@@ -535,12 +535,12 @@ These settings have to do with how packets are sent from the Rallypoint over mul
 
 ## multicastRestrictions
 This object describes how multicast addresses are restricted.  You can either restrict multicast to only a set of elements, or exclude a set of elements.  More on this later in the [Multicast Reflection](#multicast-reflection) section.
-* ``includeElements`` indicates if the elements are to be treated as "included" akin to a whitelist or "excluded" akin to a blacklist.
+* ``type`` indicates the elements are to be treated.  ``1`` as a "whitelist", ``2`` as a blacklist.
 * ``elements`` is an array of objects that, each, describe a multicast address and port pairing for RX and TX.
 
 ## groupRestrictions
 This object describes how group identifiers are restricted.  You can either restrict groups to only a set of elements, or exclude a set of elements.
-* ``includeElements`` indicates if the elements are to be treated as "included" akin to a whitelist or "excluded" akin to a blacklist.
+* ``type`` indicates the elements are to be treated.  ``1`` as a "whitelist", ``2`` as a blacklist.
 * ``elements`` is an array of strings - each being a valid Engage group ID.
 
 ## staticReflectors
@@ -834,7 +834,7 @@ You can easily build something like this where you have two (or more) radio syst
 # Whitelisting And Blacklisting Using Restrictions
 To further optimize operation, reduce bandwidth utilization, and guard against potential security threats; Rallypoints have the notion of "restrictions".  A restriction is simply a rule that governs how the Rallypoint is to allow (or disallow) access to something.
 
-In the case of multicasts, we can specify which multicast addresses and ports are to be allowed for use - by setting ``includeElements`` in the JSON object to ``true``.  That way, the Rallypoint will *only* allow those multicasts to operate.  Conversely, if we want to allow all multicasts *except* for some very specific ones, we set ``includeElements``  to ``false`` in the JSON and list the multicasts we want excluded.
+In the case of multicasts, we can specify which multicast addresses and ports are to be allowed for use - by setting ``type`` in the JSON object to ``1``.  That way, the Rallypoint will *only* allow those multicasts to operate.  Conversely, if we want to allow all multicasts *except* for some very specific ones, we set ``type``  to ``2`` in the JSON and list the multicasts we want excluded.
 
 In the same way, we can place restrictions on which group IDs are either specifically allowed on a Rallypoiint, or *not* allowed.
 
@@ -845,7 +845,7 @@ In our example JSON above, we had the following:
    .
    "multicastRestrictions": 
    {
-      "includeElements":true,
+      "type":1,
       "elements":
       [
          {
@@ -878,8 +878,8 @@ In our example JSON above, we had the following:
    .
    .
 ```
-What we've done here is to tell the Rallypoint that we *ONLY* want to allow multicasting for ``234.1.2.3:25000`` and ``234.5.6.7:17222``.  All other multicasting attempts will fail.  We did this by setting ``includeElements`` to ``true``.  Pretty simple - huh!  Now, if we rather wanted to allow all multicasting *EXCEPT* for these, we'd simply set ``includeElements`` to ``false``.
-> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any multicasts; you are effectively turning off all multicasting.  The Rallypoint will log a warning for this at startup but, as this is not a critical issue, will continue execution. 
+What we've done here is to tell the Rallypoint that we *ONLY* want to allow multicasting for ``234.1.2.3:25000`` and ``234.5.6.7:17222``.  All other multicasting attempts will fail.  We did this by setting ``type`` to ``1``.  Pretty simple - huh!  Now, if we rather wanted to allow all multicasting *EXCEPT* for these, we'd simply set ``type`` to ``2``.
+> **NOTE**: If you set ``type`` to ``1`` and do not provide any multicasts; you are effectively turning off all multicasting.  The Rallypoint will log a warning for this at startup but, as this is not a critical issue, will continue execution. 
 
 ## Group Restrictions
 In much the same way as we define retrictions for multicasting, we can do the same with group IDs.  As per the example:
@@ -888,7 +888,7 @@ In much the same way as we define retrictions for multicasting, we can do the sa
    .
     "groupRestrictions":
    {
-      "includeElements":true,
+      "type":1,
       "elements":
       [
          "{58e3e468-c0e1-4ad8-86d2-9931251e6ea0}",
@@ -902,9 +902,9 @@ Here we're instructing the Rallypoint that the *ONLY* group IDs allowed on this 
 
 Plus ... there's a cool bonus here ...  When Rallypoints first connect to each other, they include their group restrictions in the initial handshake.  This allows these peers to filter the registrations they convey across a Rallypoint mesh - greatly reducing bandwidth utilization and operational overhead.
 
-And, of course, we can turn this upside down and allow all groups *except* some specific ones by simply setting ``includeElements`` to ``false`` - thereby blacklisting those group identifiers.
+And, of course, we can turn this upside down and allow all groups *except* some specific ones by simply setting ``type`` to ``2`` - thereby blacklisting those group identifiers.
 
-> **NOTE**: If you set ``includeElements`` to ``true`` and do not provide any group identifiers; you are effectively turning off all group-related operations.  And, because the Rallypoint's function is to provide packet routing for groups, this will basically make it a dead entity.  Hence, if this issue is encountered at startup, the Rallypoint will log a fatal error and abort.
+> **NOTE**: If you set ``type`` to ``1`` and do not provide any group identifiers; you are effectively turning off all group-related operations.  And, because the Rallypoint's function is to provide packet routing for groups, this will basically make it a dead entity.  Hence, if this issue is encountered at startup, the Rallypoint will log a fatal error and abort.
 
 >Also ... this stuff has bearing on ``staticReflectors`` as well.  If you setup static reflection on a Rallypoint, and you're using restrictions, make sure that the static reflector's multicast addressing is included in your ``multicastRestrictions`` (or at least not excluded from your ``multicastRestrictions``).  Similarly, make sure that you'll be allowing the group IDs in ``groupRestrictions``.
 

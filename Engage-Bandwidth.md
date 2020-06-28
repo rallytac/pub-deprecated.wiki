@@ -40,6 +40,15 @@ Obviously unicasting is WAY less efficient than multicasting and will not scale 
 
 ## How Do We Get The Numbers
 
+### Packet Structure
+We're going to talk a bit below about payloads and headers and taxes and other stuff.  Keep these drawings in mind as you read through.
+
+#### Clear (Unencrypted) UDP Packet
+![image](res/bw/clear-udp-packet-structure.png)
+
+#### Secure (Encrypted) UDP Packet
+![image](res/bw/encrypted-udp-packet-structure.png)
+
 ### A Variety Of CODECs
 Remember how we spoke about CODECs and how the output from those CODECs is chopped up and sent over the network?  Well, different CODECs produce different outputs of varying quality vs bandwidth utilization.  The choice of which CODEC to use is based on a few things including computational complexity on the devices processing the audio, the quality of the audio, and the network bandwidth required to transport the output from the CODEC.
 

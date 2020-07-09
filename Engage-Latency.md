@@ -164,7 +164,7 @@ Add all this up and we get ***460 milliseconds***!
 Its a scary number when you're expecting latencies of 100 - 150 milliseconds as many in industry will have you expect.  But its just the truth - ain't no two ways about it.  And, actually, this is rather optimistic because we've assigned some pretty low numbers for some items.  For example: we'd mentioned that some Android devices will deliver microphone audio at frightening amounts like 480 milliseconds at times.  Just that is already higher than the entire end-to-end scenario we've estimated and blows our estimation model out of the water.
 
 ### A word about the IP network black hole
-As we'd mentioned, IP network design and deployment is a complex field of study which we won't delve into here.  Suffice that its complex and fraught with inaccuracies and non-deterministic behavior unless you've got each and every ducks in a row, wrangled by some expert duck cowboys and cowgirls.
+As we'd mentioned, IP network design and deployment is a complex field of study which we won't delve into here.  Suffice that its complex and fraught with inaccuracies and non-deterministic behavior unless you've got each and every one of your ducks in a row, wrangled by some expert duck cowboys and cowgirls.
 
 By way of illustrating this; in our testing described below, we used a consumer-grade Netgear AC1000 WiFi access point as our network and only had our test gear connected to it.  There was no other traffic present except our test traffic.
 

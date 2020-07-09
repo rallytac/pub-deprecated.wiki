@@ -128,17 +128,63 @@ And … voila! - your voice comes out the other side!
 >By The Way ...
 >At 20 milliseconds framing, all of this is happening 50 times a second, for every second that you talk!!!
 
+## Let’s Take A Swag
+Alright, let’s see if we can use our new-found knowledge to theorize what latency could look like.  We'll assign an estimated latency value (in milliseconds of course) for each step along the way.  Sometimes that value will be so small that we’ll assign zero.  Other times we’ll have a reasonably good idea.  But we’ll also have times where we have no real idea of what it’ll look like.
+
+>Just so you know: most of the numbers you see in the table below are based on experience of thousands of deployments we've been involved in for multiple decades.  So, its not really a swag for *everything*.  Most of these numbers are pretty representative of what things look like in the real world.  But there are some places where we're really just making this up as we go because its honestly impossible to provide real numbers.
+
+|Item|Description|Estimated Latency (ms)|Comments|
+|-|-|-|-|
+|1|Microphone Hardware|0|We'll assume the hardware has no holdups|
+|2|Microphone Driver|50|Very much platform dependent, 50 ms is not too bad for modern gear|
+|3|OS Interface|5|Just a little bit here generally|
+|4|Capture Queue|45|Very much platform dependent and varies greatly - we'll just use a thumb-suck number of 45 ms|
+|5|Encoder|20|Pretty much guaranteed to have some coding delay|
+|6|Packetization|60|60 ms is the default for Engage - we'll go with that|
+|7|Encryptor|0|Let's assume no holdup here|
+|8|Output Network Queue|0|Almost never any holdups here|
+|9|OS Network Interface|5|We'll just take a guess here - it depends on hardware and OS platform|
+|10|Network Driver|0|Some drivers are pretty good, some not - we'll take a stab at it though|
+|11|Network Hardware|0|We'll be forgiving and assume our network hardware is awesome - it usually isn't though|
+|12|IP Network|10|*A black hole of guesswork - see below|
+|13|Network Hardware|0|We'll be forgiving and assume our network hardware is awesome - it usually isn't though|
+|14|Network Driver|0|Some drivers are pretty good, some not - we'll take a stab at it though|
+|15|OS Network Interface|5|We'll just take a guess here - it depends on hardware and OS platform|
+|16|Input Network Queue|0|Almost never any holdups here|
+|17|Decryptor|0|Let's assume no holdup here|
+|18|Decoder|0|Nothing here|
+|19|Jitter Buffer|160|A big but necessary latency - remember how you watered your plants!|
+|20|Rendering Queue|45|Very much platform dependent and varies greatly - we'll just use a thumb-suck number of 45 ms|
+|21|OS Interface|5|Just a little bit here generally|
+|22|Speaker Driver|50|Very much platform dependent, 50 ms is not too bad for modern gear|
+|23|Speaker Hardware|0|We'll assume the hardware has no holdups|
+
+Add all this up and we get ***460 milliseconds***!  
+
+Its a scary number when you're expecting latencies of 100 - 150 milliseconds as many in industry will have you expect.  But its just the truth - ain't no two ways about it.  And, actually, this is rather optimistic because we've assigned some pretty low numbers for some items.  For example: we'd mentioned that some Android devices will deliver microphone audio at frightening amounts like 480 milliseconds at times.  Just that is already higher than the entire end-to-end scenario we've estimated and blows our estimation model out of the water.
+
+### A word about the IP network black hole
+As we'd mentioned, IP network design and deployment is a complex field of study which we won't delve into here.  Suffice that its complex and fraught with inaccuracies and non-deterministic behavior unless you've got each and every ducks in a row, wrangled by some expert duck cowboys and cowgirls.
+
+By way of illustrating this; in our testing described below, we used a consumer-grade Netgear AC1000 WiFi access point as our network and only had our test gear connected to it.  There was no other traffic present except our test traffic.
+
+We conducted our tests and got our numbers.  Then, just for giggles, we did all the tests again but, this time, on a Linksys Velop WiFi network that had dozens of devices connected, huge amounts of realtime traffic like file downloads and uploads, video streaming, music, and whatnot. Of course, we fully expected the latencies on the shared Linksys network to be significantly higher than the dedicated Netgear network.
+
+We were wrong!
+
+The Linksys network - even with all its traffic - consistently performed a whole lot better than the Netgear network.  In fact, the Linksys network consistently delivered packets 120 milliseconds *FASTER* than the Netgear network.  You read that right - 120 milliseconds!!!  (And we've assigned 10 milliseconds above for our network transport as a guesstimate.)  This tells us at least two things: first, different manufacturers make different quality gear (duh!).  Second, assuming that because a network is devoid of other traffic does not guarantee performance in and of itself.  Third, and most importantly:
+>**YOUR MILEAGE IS GUARANTEED TO VARY!**
 
 ## Now For The Numbers
-OK, now that you’re a certified expert in networked voice systems, let’s get into how we measure latency.  And, just to be clear, we’re interested in the actual user experience of people talking to each other, not just a subnet of fancy numbers quoted to network transit times that only have a partial bearing on user experience.
+Let’s get into how we measure latency.  And, just to be clear, we’re interested in the actual user experience of people talking to each other, not just a subset of fancy numbers quoted for things like network transit times that only have a partial bearing on user experience.
 
 The way we measure this stuff is to look not just at how long it takes not for packets to traverse networks, or even what happens inside our software.  Rather, we’re interested in how long it takes for the electrical signal from the microphone on one device to come out as an electrical signal on the speaker on the other device.
 
-To do this we have a pretty complex setup in our labs but are going to depict it here with something that’s a little easier to understand.
+To do this we have a pretty complex setup in our lab but are going to depict it here with something that’s a little easier to understand.
 
-First, we have three Engage-powered devices in our test setup:  Dell XPS laptop running Windows 10 (a pretty standard Windows box), a Samsung Galaxy S9+ running Android 9 (kinda close to top of the line for Android devices these days), and a Samsung Galaxy J3 running Android 6 (a super-cheap Android phone that you can pick up for just a few bucks).
+First, we have three Engage-powered devices in our test setup:  a Dell XPS laptop running Windows 10 (a pretty standard Windows box), a Samsung Galaxy S9+ running Android 9 (kinda close to top of the line for Android devices these days), and a Samsung Galaxy J3 running Android 6 (a super-cheap Android phone that you can pick up for just a few bucks).
 
-These devices are connected to an inexpensive, consumer-grade Netgear AC1000 WiFi router because we can’t expect all our customers to have the latest and great network hardware.  To minimize interference on the network as much as possible from other devices, we’ve isolated the network to only these three devices.
+These devices are connected to an inexpensive, consumer-grade Netgear AC1000 WiFi access point because we can’t expect all our customers to have the latest and great network hardware.  To minimize interference on the network as much as possible from other devices, we’ve isolated the network to only these three devices.  (*Though ... see above for our experience with this WiFi access point.*)
 
 At a very high level, this is what this setup looks like.  (Note the little representations of three gray boxes from the previous diagram inside each device representing the stuff we described above.)
 ![image](res/lat/network-setup.png)

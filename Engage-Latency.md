@@ -172,7 +172,7 @@ We conducted our tests and got our numbers.  Then, just for giggles, we did all 
 
 We were wrong!
 
-The Linksys network - even with all its traffic - consistently performed a whole lot better than the Netgear network.  In fact, the Linksys network consistently delivered packets 120 milliseconds *FASTER* than the Netgear network.  You read that right - 120 milliseconds!!!  (And we've assigned 10 milliseconds above for our network transport as a guesstimate.)  This tells us at least two things: first, different manufacturers make different quality gear (duh!).  Second, assuming that because a network is devoid of other traffic does not guarantee performance in and of itself.  Third, and most importantly:
+The Linksys network - even with all its traffic - consistently performed a whole lot better than the Netgear network.  In fact, the Linksys network consistently delivered packets 120 milliseconds *FASTER* than the Netgear network.  You read that right - 120 milliseconds!!!  (And we've assigned 10 milliseconds above for our network transport as a guesstimate.)  This tells us at least two things: first, different manufacturers make different quality gear (duh!).  Second, a network  devoid of other traffic does not guarantee performance in and of itself.  Third, and most importantly:
 >**YOUR MILEAGE IS GUARANTEED TO VARY!**
 
 ## Now For The Numbers

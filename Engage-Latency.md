@@ -222,6 +222,6 @@ What’s that you say ... ?
 
 - “``Two-Way Radios have super low latencies!``”  We agree, they’re terrific!  But they have to run on dedicated networks that aren’t available everywhere you go, are purpose-built hardware, cost a whole lot more than software running on consumer devices, and do a whole lot less.
 
-- “``I bet that apps like WhatsApp, Slack, Zoom, and Teams kick your butt!``”  We bet they don’t!  Measure their signal-to-signal latencies on the same networks and same devices and get back to us.
+- “``I bet that apps like WhatsApp, Slack, Zoom, and Teams kick your butt!``”  We bet they don’t on the kinds of networks we have to operate on!  Measure their signal-to-signal latencies on the same networks and same devices and get back to us.
 
 - “``OK, these kind of latencies may be OK for Push-To-Talk, but there’s no way it’ll work for full-duplex communications like on cell phones.``” Hmmm, try this. Use your cell phone to call another person’s cell phone who is in the same room as you.  Now, say “``one``”.  When the other person hears your voice on their phone, have them say “``two``”.  When you hear them on your phone, say “``three``”.  Go from there - it’s kind of a fun experience.  Look at their lips while you're doing all this. (**And  remember that this is happening on carrier networks that cost billions of dollars and on cellphones that are at the bleeding edge of technology.**)

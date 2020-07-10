@@ -201,7 +201,8 @@ Here’s a screenshot of what such a measurement looks like.  In this example th
 
 We repeated the same test multiple times, each time measuring the timings.  Finally, for each combination of CODEC type, framing size and receive-side jitter buffer tuning, we averaged the individual values to arrive at the numbers quoted below.
 
-### The Real-Life Numbers
+### The Real-World Numbers
+
 Here's what things looked like for this test setup using: 
 - Opus CODEC @ 16kbps VBR on the transmitter
 - Acoustic Echo Cancellation disabled on the receiver
@@ -219,7 +220,7 @@ You might think we'd be embarrassed by these numbers.  We're not! These numbers 
 
 In our test setup, we purposefully used a WiFi access point that was imposing around 120 milliseconds of latency due to RF interference and, basically, being an el-cheapo network device (it costs around $50).  We also configured Engage to run in it's default mode where it assumes a disadvantaged (i.e. "bad") network.  On top of that, we used some pretty grim equipment as end-user devices.
 
-It certainly makes things look bad.  But we're really quite proud of these numbers considering the nasty environmentals we're asked to operat in.  In fact, we prefer to test and quote numbers for this type of setup because it's almost always the case that real-life deployments are not running on super-energized networks using devices that usually exceed the budgets of most customers - at least at scale.  So, we'll rather lead with numbers that represent what you'll find in **your** environment than numbers cooked up under **our** laboratory conditions.
+It certainly makes things look bad.  But we're really quite proud of these numbers considering the nasty environmentals we're asked to operate in.  In fact, we prefer to test and quote numbers for this type of setup because it's almost always the case that real-world deployments are not running on super-energized networks using devices that usually exceed the budgets of most customers - at least at scale.  So, we'll rather lead with numbers that represent what you'll find in **your** environment than numbers cooked up under **our** laboratory conditions.
 
 ### The Sexy Numbers
 But ... let's quote some sexy numbers to really impress you (and make ourselves feel better).

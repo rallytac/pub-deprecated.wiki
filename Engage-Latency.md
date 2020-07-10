@@ -201,6 +201,7 @@ Here’s a screenshot of what such a measurement looks like.  In this example th
 
 We repeated the same test multiple times, each time measuring the timings.  Finally, for each combination of CODEC type, framing size and receive-side jitter buffer tuning, we averaged the individual values to arrive at the numbers quoted below.
 
+### The Real-Life Numbers
 Here's what things looked like for this test setup using: 
 - Opus CODEC @ 16kbps VBR on the transmitter
 - Acoustic Echo Cancellation disabled on the receiver
@@ -214,6 +215,27 @@ Here's what things looked like for this test setup using:
 |60ms|3|560|310|480|340|330|600|350|
 |60ms|8|600|400|550|340|580|520|590|
 
+You might think we'd be embarrassed by these numbers.  We're not! These numbers are high for a a very good reason.
+
+In our test setup, we purposefully used a WiFi access point that was imposing around 120 milliseconds of latency due to RF interference and, basically, being an el-cheapo network device (it costs around $50).  We also configured Engage to run in it's default mode where it assumes a disadvantaged (i.e. "bad") network.  On top of that, we used some pretty grim equipment as end-user devices.
+
+It certainly makes things look bad.  But we're really quite proud of these numbers considering the nasty environmentals we're asked to operat in.  In fact, we prefer to test and quote numbers for this type of setup because it's almost always the case that real-life deployments are not running on super-energized networks using devices that usually exceed the budgets of most customers - at least at scale.  So, we'll rather lead with numbers that represent what you'll find in **your** environment than numbers cooked up under **our** laboratory conditions.
+
+### The Sexy Numbers
+But ... let's quote some sexy numbers to really impress you (and make ourselves feel better).
+
+For this, *somewhat realistic*, test case we used a more pricey WiFi access point (one that costs a great deal more than 50 bucks) with Quality of Service enabled for our Engage voice traffic.  We still used the Samsung S9+ (it ain't too bad) on the one side but used an Apple Macbook Pro running OSX Catalina on the other end.  Then, we told Engage to run in low-latency mode - which is really just telling it that the network and all/most of the hardware that other Engage endpoints are running on are awesome and there's not too much to worry about.
+
+|Framing|RTP Factor|S9 -> Mac OSX|
+|-|-|-|
+|20ms|3|185|
+|20ms|8|190|
+|60ms|3|215|
+|60ms|8|220|
+
+Looks good huh!?  Of course it does.  But, really, don't expect this on every network all the time.  Its just not a good idea.  In fact, while configuring Engage for low-latency mode makes us look awesome, it increases the risk that we may lose bits of audio if the network or end-users' devices don't behave themselves.  While this kind of thing may be OK for consumer-style and even some enterprise-grade environments, we assume that our stuff is running in life-critical environments where even just a little bit of audio loss could be catastrophic.  So, as a rule, we err on the side of low-loss and crystal clear audio rather than low-latency.
+
+
 ## But, But, But …
 
 What’s that you say ... ?  
@@ -225,3 +247,17 @@ What’s that you say ... ?
 - “``I bet that apps like WhatsApp, Slack, Zoom, and Teams kick your butt!``”  We bet they don’t on the kinds of networks we have to operate on!  Measure their signal-to-signal latencies on the same networks and same devices and get back to us.
 
 - “``OK, these kind of latencies may be OK for Push-To-Talk, but there’s no way it’ll work for full-duplex communications like on cell phones.``” Hmmm, try this. Use your cell phone to call another person’s cell phone who is in the same room as you.  Now, say “``one``”.  When the other person hears your voice on their phone, have them say “``two``”.  When you hear them on your phone, say “``three``”.  Go from there - it’s kind of a fun experience.  (Hint, its around 250 ms on the latest and greatest hardware.)  Look at their lips while you're doing all this. (**And  remember that this is happening on carrier networks that cost billions of dollars and on cellphones that are at the bleeding edge of technology.**)
+
+## PS
+
+While we were about it, we thought we'd do some informal latency/quality testing with other stuff out there.  
+
+Here's how that looked on 2 brand new iPhone 11 Pros
+
+- Cellular call on the same AT&T 5G tower: **250 milliseconds**
+
+- WhatsApp WiFi voice call : **250 milliseconds**
+
+- Slack WiFi voice call : **300 milliseconds**
+
+The cellular call audio quality was excellent (as one might expect from bazillion-dollar cellular network using highly-tuned cellular phone hardware).  Both the WhatsApp and Slack calls sounded great when all was good with the network but, the moment that there was a glitch on the network, audio became choppy with noticable audio loss and corresponding delay while the apps recovered.

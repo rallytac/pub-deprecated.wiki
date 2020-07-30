@@ -1,8 +1,8 @@
 Engage's groups are channels of communications between teams of users carrying out specific job functions.  Most of the time these folks' communications stay within the groupo they're in.  However, there are times when its necessary to combine groups so that those user can communicate with each other.  For this, we use the Engage Bridging Service, or **EBS** for short.
 
->This process of "*bridging* is sometimes also called "*patching* or "*cross-banding*".  They all basically mean the same thing.
+>This process of "*bridging*" is sometimes also called "*patching*" or "*cross-banding*".  They all basically mean the same thing.
 
-EBS is a so-called "*headless*" application that runs on a variety of platforms and has a number of similarities to [Rallypoints](Engage-Rallypoints.md).  So, if you're already familiar with Rallypoints, you're well on your way to understanding and using EBS.
+EBS is a so-called "*headless*" application that runs on a variety of platforms and has a number of similarities to [Rallypoints](Engage-Rallypoints.md).  So if you're already familiar with Rallypoints you're well on your way to understanding and using EBS.
 
 The major difference between EBS and Rallypoints, though, is that while Rallypoints are fundamentally designed to route packets between *users*, EBS' function is to route traffic between Engage *groups* (channels).  Now, because we're talking about interfacing with Engage groups, EBS actually uses the Engage Engine as the means to do this bridging.
 
@@ -19,6 +19,8 @@ The major difference between EBS and Rallypoints, though, is that while Rallypoi
     - [Monitoring](#monitoring)
       - [Logging](#logging)
       - [Status Report](#status-report)
+  - [Bridge State Codes](#bridge-state-codes)
+  - [Group State Codes](#group-state-codes)
 - [Configuration](#configuration)
   - [root](#root)
   - [statusReport](#statusreport)
@@ -34,7 +36,7 @@ The major difference between EBS and Rallypoints, though, is that while Rallypoi
 
 # Prerequisites
 ## Operating System
-EBS run on Linux, MacOSX, and Microsoft Windows at this time - with Linux being the preferred platform.  For Linux, you'll need either a branch of Red Hat or Debian.  For Red Hat, we recommend CentOS 7 or higher while for Debian, we recommend Ubuntu 18 or higher or Debian 9 or higher.
+EBS runs on Linux, MacOSX, and Microsoft Windows at this time - with Linux being the preferred platform.  For Linux, you'll need either a branch of Red Hat or Debian.  For Red Hat, we recommend CentOS 7 or higher while for Debian, we recommend Ubuntu 18 or higher or Debian 9 or higher.
 
 ## IP Ports
 While EBS is not a server in the sense that it has clients connecting to it over the network, it does listen for TCP connections for environments where systems such as load balancers or other network infrastructure systems check on the availability or health of the process by opening TCP connections.  If you are operating in such an environment, make sure that the port you configure for this purpose is opened.  This "health check port" does not typically have traffic going back and forth - most health checkers simply open the connection and either close it right away or keep it open for a period of time.  Make sure that if you enable this, DoS detection logic in firewalls and/or your operating system may need to be tuned to handle fast connect/disconnect operations from the health checker.
@@ -64,7 +66,7 @@ If you need to conduct a more sophisticated installation procedure, need to run 
 
 Let's get going by assuming we're not yet configuring (or perhaps never configuring) to run as a background service.
 
-* Place the ``engagebridged`` executable anywhere you'd like.  This can be in a custom directory or in a standard executable location such as */usr/sbin*.  As long as the code can be executed from that location, you're good to go.
+* Place the ``engagebridged`` executable along with the Engage Engine library anywhere you'd like.  This can be in a custom directory or in a standard executable location such as */usr/sbin*.  As long as the code can be executed from that location, and the Engage Engine library is in the search path, you're good to go.
 * Place the security-related certificate and key files in a location where EBS can read them.  These include the file containing EBS' certificate, and the file containing that certificate's private key.  (Be sure that this location is strictly only accessible to EBS and any other authorized applications and/or users.)
 * Finally, place your configuration file in a location where EBS can read it.  By default, EBS looks for ``/etc/engagebridged/engagebridged_conf.json`` for its configuration.  
 
@@ -201,15 +203,10 @@ Here's an example:
                                                                // groups
       [
          {
-            "id":"{6a89bae7-3985-c26c-9157-14e86902624e}",     // Group ID
-            "name":"Mission Control",                          // Group name
+            "id":"{ac197b82-0f45-86e8-bf53-02ceea2e977c}",     // Group ID
+            "name":"Group 1",                                  // Group name
             "state":0                                          // Group state 
                                                                // (see table below)
-         },
-         {
-            "id":"{ac197b82-0f45-86e8-bf53-02ceea2e977c}",
-            "name":"Group 1",
-            "state":0
          },
          {
             "id":"{d54e51d0-1cc1-e130-f955-35b8f763cf9b}",
@@ -232,6 +229,28 @@ Here's an example:
 
 }
 ```
+
+## Bridge State Codes
+|Code|Description|
+|-|-|
+|-1|An error has occurred|
+|0|No status available|
+|1|Bridge is operational|
+|2|Bridge is in the process of being created|
+|3|Bridge has been deleted|
+
+## Group State Codes
+|Code|Description|
+|-|-|
+|-1|An error has occurred|
+|0|No status available|
+|1|Group is operational|
+|2|Group is in the process of being created|
+|3|Group is attempting to join the network|
+|4|Group has left the network|
+|5|Group is temporarily disconnected|
+|6|Group has been deleted|
+
 
 # Configuration
 

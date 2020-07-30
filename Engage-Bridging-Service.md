@@ -591,7 +591,7 @@ This will create a loop because the traffic from ``Group 1`` will come back to i
 
 Or, imagine you try to bridge ``Group 1`` with itself in a bridge.  That's also bad!
 
-Or, let's say you only have on group in a bridge.  There's little point in that frankly.
+Or, let's say you only have one group in a bridge.  There's little point in that frankly.
 
 Or ... you try to place WAAAY too many groups in a bridge.  We certainly can't tell you what's right for your environment but need to draw the line somewhere.  So we've limited the number of groups in a bridge to **128**.  Hopefully that's enough for you.
 

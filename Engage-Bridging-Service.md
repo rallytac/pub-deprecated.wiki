@@ -319,7 +319,7 @@ Here's an example:
 Let's go through these in detail...
 
 ## root
-The root of the configuration has a number of elements that key to the operation of EBS.  
+The root of the configuration has a number of elements that are key to the operation of EBS.  
 
 * ``id`` is a unique string  you assign that identifies this instance of EBS.  If you leave this element blank, EBS will generate a value automatically.  We recommend, though, that you always set this value.  The computer's host name works well here or, in the situations like Docker containers or cloud instances, the ID assigned by the container/cloud system.
 
@@ -329,13 +329,11 @@ The root of the configuration has a number of elements that key to the operation
 
 * ``bridgingConfigurationFileName`` is the name of the file where EBS should load details about the bridges it needs to manage. (More on this later.)
 
-* ``bridgingConfigurationFileCommand`` is an operating system command to run instead of polling the file named by``bridgingConfigurationFileName**.  Its important that this command must send its output to STDOUT and is JSON formatted as per the bridging configuration file.  Also, this command must execute and complete as quickly as possible (less than 30 seconds) or EBS will attempt to terminate that process.
+* ``bridgingConfigurationFileCommand`` is an operating system command to run instead of polling the file named by ``bridgingConfigurationFileName``.  Its important that this command must send its output to STDOUT and is JSON formatted as per the bridging configuration file.  Also, this command must execute and complete as quickly as possible (less than 30 seconds) or EBS will attempt to terminate that process.
 
 >**IMPORTANT:** ``bridgingConfigurationFileName`` and ``bridgingConfigurationFileCommand`` are mutually exclusive.  If you set values for both elements, EBS will fail to configure and abort operation.
 
 * ``bridgingConfigurationFileCheckSecs`` is the interval (in seconds) that EBS will check the file defined by ``bridgingConfigurationFileName`` for changes or, if ``bridgingConfigurationFileCommand`` is defined, the interval at which to run the command.
-
-* ``multicastInterfaceName`` is the name of the NIC used for receiving and sending multicast UDP traffic.  This can be the same as *interfaceName* or different if you want to forward onto a backbone via another interface.  Due to security concerns, you *must* set the multicast interface name.  If you leave it blank, multicast forwarding will be disabled.
 
 ## statusReport
 This object contains details about the status report generation as described earlier.
@@ -369,7 +367,7 @@ Contains the baseline policy to be provided to the Engage Engine underneath EBS.
 * ``key`` is either the PEM content of the Engine's X.509 certificate private key or an alias for the certificate private key from the certificate store. 
 
 # Bridging
-Now that EBS is running it needs to be provided with a information telling it what groups you wanted bridged together.  This is done by providing configuration (in JSON format of course) that is likely to change over time.  
+Now that EBS is running it needs to be provided with information telling it what groups you wanted bridged together.  This is done by providing configuration (in JSON format of course) that is likely to change over time.  
 
 Now, because this information changes, it is not contained in the core configuration of EBS.  Rather, it comes from an external source.  That source is, as mentioned, in JSON format and can either be read from a file or be the output of a process launched by EBS on a period basis.
 
@@ -399,13 +397,13 @@ Group 4 ----------------------
 
 This way, when ``Bridge A`` is active, people on ``Group 1`` and ``Group 2`` can talk to each other.  The same applies for ``Group 3`` and ``Group 4`` when ``Bridge B`` is active.
 
-So, there's some information the underlying Engage Engine needs to make this happen.
+Now, there's some information the underlying Engage Engine needs to make this happen.
 
 First, it needs to know how each of these groups is configured so that it can attach to the network infrastructure to access the packets produced by the groups.  It also needs to know other information such as the encryption information for each group where applicable.
 
 >Engage needs to know the encryption info because its highly unlikely that different groups will have the same encryption and, therefore, if packets from ``Group 1`` are sent on to ``Group 2`` using ``Group 1``'s encryption; entities on ``Group 2`` will not be able to process them.  Basically, when sending packets from one group to another, Engage needs to decrypt from the source and re-encrypt for the target.  You get the idea.
 
-In addition to having information about the groups participating in the bridges, what's also needed is the makeup of the bridges themselves - obviously.  This is actually quite straightforward - all that's needed is for a bridge configuration to list of group IDs to be placed in that bridge.
+In addition to having information about the groups participating in the bridges, what's also needed is the makeup of the bridges themselves - obviously.  This is actually quite straightforward.  All that's needed is for a bridge configuration to list of group IDs to be placed in that bridge.
 
 Here's what our bridge configuration looks like (and we're keeping it simple for now by not including Rallypoint information on a group-by-group basis):
 
@@ -436,10 +434,10 @@ Here's what our bridge configuration looks like (and we're keeping it simple for
    "groups": 
    [
       // A group definition.  Notice we only need the most basic information for the group
-      // configuration- being ID, crypto password, and networking information.
+      // configuration - being ID, crypto password, and networking information.
       {
          "id": "{ac197b82-0f45-86e8-bf53-02ceea2e977c}",
-         "name": "Group 1"
+         "name": "Group 1",
          "cryptoPassword": "DA8E1B5DFE107CC8544984D780B320355CA62D583D62A8AB9E0D9E02BB74C0B2",
          "rx": 
          {
@@ -456,7 +454,7 @@ Here's what our bridge configuration looks like (and we're keeping it simple for
       // Another group defintion
       {
          "id": "{f38a3c6f-201c-648e-4dbe-1e8565afe0c5}",
-         "name": "Group 2"
+         "name": "Group 2",
          "cryptoPassword": "AADDA91BC10F5F304B2631233F99245C742B2F04396D1D4F68B507AC0A215724",
          "rx": 
          {
@@ -473,7 +471,7 @@ Here's what our bridge configuration looks like (and we're keeping it simple for
       // And another
       {
          "id": "{d54e51d0-1cc1-e130-f955-35b8f763cf9b}",
-         "name": "Group 3"
+         "name": "Group 3",
          "cryptoPassword": "ABF706C812EED032F47E56E55DCB0A5BDC7E8CC3A984CCA7E8708D3E6915C76F",
          "rx": 
          {
@@ -490,7 +488,7 @@ Here's what our bridge configuration looks like (and we're keeping it simple for
       // And our last one
       {
          "id": "{eef5ae84-bc51-941b-43e8-fde506415ef3}",
-         "name": "Group 4"
+         "name": "Group 4",
          "cryptoPassword": "62022266D3E22F85B7E23E66EA6C639C0FBD96C37FEF40DD51A06E2119882F44",
          "rx": 
          {
@@ -506,7 +504,7 @@ Here's what our bridge configuration looks like (and we're keeping it simple for
 }
 ```
 
-Pretty straight forward, huh!?  All that EBS needs is the most basic information about a group and it'll be in a position to bridge it other groups.
+Pretty straight forward, no!?  All that EBS needs is the most basic information about a group and it'll be in a position to bridge it with other groups.
 
 Notice that we've not included information such as audio CODEC or even group type.  That's because EBS does not process audio or any other type of traffic **content** - it processes packets!  In fact, EBS uses an Engage feature known as "**raw groups**" where the content of the packets on a group is *not* processed by the Engine.  Rather, on a raw group, packets are simply passed along with only rules governing encryption and transport for the group being taken into account.  This design makes for an extremely fast bridging service with almost zero overhead that scales extremely well even on very low-end hardware.
 
@@ -592,6 +590,10 @@ Group 1 ----------------------
 This will create a loop because the traffic from ``Group 1`` will come back to itself via its link in ``Bridge D`` with ``Group 4``.  And that's bad!
 
 Or, imagine you try to bridge ``Group 1`` with itself in a bridge.  That's also bad!
+
+Or, let's say you only have on group in a bridge.  There's little point in that frankly.
+
+Or ... you try to place WAAAY too many groups in a bridge.  We certainly can't tell you what's right for your environment but need to draw the line somewhere.  So we've limited the number of groups in a bridge to **128**.  Hopefully that's enough for you.
 
 EBS checks for this kind of stuff when it processes a bridging configuration and will flat-out fail the creation of the bridge that will cause the loop.  So you're pretty safe.  But it doesn't solve the problem of creating these kinds of loops across different instances of EBS.  For example: you could have one instance of EBS (let's say in one datacenter) be configured for ``Bridge A``, ``Bridge B``, and ``Bridge C``.  Then on another instance of EBS in an entirely different datacenter you have that instance configured for ``Bridge D``.  Each EBS instance will, itself, see nothing wrong with it's own configuration but, ***systemwide*** you're going to have a loop on your hands.  That's going to knock your network right out, trash the user experience, and generally create mayhem.  
 

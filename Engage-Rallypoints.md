@@ -50,7 +50,7 @@ Rallypoints run on Linux, MacOSX, and Microsoft Windows at this time - with Linu
 
 ## IP Ports
 ### TCP
-The default inbound TCP port is 7443 and uses TLS v1.2.  Make sure this port is open for inbound conections from Engage clients and other Rallypoints through your firewalls and other network infrastructure.  (We mention that this is TLS so that if your infrastructure environment conducts deep packet inspection, TLS-passthrough, or other such operation for purposes of DoS attack detection and the like; you can configure it accordingly.)
+The default inbound TCP port is 7443 and uses TLS v1.3.  Make sure this port is open for inbound conections from Engage clients and other Rallypoints through your firewalls and other network infrastructure.  (We mention that this is TLS so that if your infrastructure environment conducts deep packet inspection, TLS-passthrough, or other such operation for purposes of DoS attack detection and the like; you can configure it accordingly.)
 
 Also, for environments where load balancers or other network infrastructure systems check on the availability or health of the process by opening TCP connections, the Rallypoint may be configured to listen for inbound connections on that port.  If you are operating in such an environment, make sure that the port you configure for this purpose is opened.  This "health check port" does not typically have traffic going back and forth - most health checkers simply open the connection and either close it right away or keep it open for a period of time.  Make sure that if you enable this, DoS detection logic in firewalls and/or your operating system may need to be tuned to handle fast connect/disconnect operations from the health checker.
 

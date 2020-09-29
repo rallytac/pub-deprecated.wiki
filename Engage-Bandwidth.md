@@ -155,5 +155,5 @@ It's a bit of an eye-chart so you may want to zoom in on this stuff if your scre
 ### Multicast UDP - IPv4 over Ethernet II
 ![image](res/bw/engage-udp-bandwidth.png)
 
-### Unicast TCP - IPv4 over Ethernet II & TLS 1.2
+### Unicast TCP - IPv4 over Ethernet II & TLS 1.3
 ![image](res/bw/engage-tcp-bandwidth.png)

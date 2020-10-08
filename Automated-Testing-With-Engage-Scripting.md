@@ -34,7 +34,8 @@ Copy and paste this content into a file named "```test-policy.json```".
     "licensing":{
         "entitlement": "",
         "key":"",
-        "activationCode":""
+        "activationCode":"",
+        "manufacturerId":""
     },
 
     "timelines": {

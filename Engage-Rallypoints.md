@@ -71,6 +71,11 @@ For Debian-based distributions:
 sudo apt install <rallypoint_package_file>.deb
 ```
 
+>NOTE: In the above examples we're telling `yum` or `apt` to run the installation from a file.  So, to ensure that these tools will try to use the file and not a named package from a repository, you need to tell them you're referring to a *file*.  Do this by changing to the directory where the file is located and then preceding the file name with `./`.  For example:
+```shell
+sudo yum install ./rallypointd-1.189.9026-0.x86_64.rpm
+```
+
 For OSX, open the <rallypoint_package_file>.dmg file and double-click the install link icon.
 
 ### Manual Installation
